@@ -622,7 +622,7 @@ dealmaster/
 ├── .github/workflows/
 │   ├── test.yml            # Runs npm test on Node 18 + 22 for every push to main and every PR
 │   ├── bump-version.yml    # Manual: bump version and open a release PR
-│   ├── release.yml         # Tags + GitHub Release when a release PR merges
+│   ├── release.yml         # Tags + GitHub Release when package.json version bumps on main
 │   └── publish.yml         # Builds and pushes the container image to GHCR
 ├── preview.html            # Static mock-up of the settings UI
 ├── Dockerfile              # node:22-alpine image with Python3 + apprise; runs as the `node` user
