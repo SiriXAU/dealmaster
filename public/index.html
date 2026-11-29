@@ -407,9 +407,19 @@
     var statusDotSm    = document.getElementById('status-dot-sm');
     var statusTextSm   = document.getElementById('status-text-sm');
 
-    // Populate timezone dropdown
+    // Populate timezone dropdown (Intl.supportedValuesOf omits UTC in V8/Chromium)
+    function ensureTimezoneOption(tz) {
+      if (!tz) return;
+      for (var i = 0; i < schedTzEl.options.length; i++) {
+        if (schedTzEl.options[i].value === tz) return;
+      }
+      var o = document.createElement('option');
+      o.value = tz; o.textContent = tz;
+      schedTzEl.insertBefore(o, schedTzEl.firstChild);
+    }
     (function() {
       var zones = (Intl.supportedValuesOf && Intl.supportedValuesOf('timeZone')) || ['UTC','Australia/Sydney','America/New_York','Europe/London','Asia/Tokyo'];
+      if (zones.indexOf('UTC') === -1) zones = ['UTC'].concat(zones);
       var frag = document.createDocumentFragment();
       zones.forEach(function(z) {
         var o = document.createElement('option');
@@ -447,6 +457,7 @@
         btn.addEventListener('click', function() {
           flushFormToProfile();
           state.activeProfileId = p.id;
+          renderPills();
           renderActiveProfile();
         });
         profilePillsEl.appendChild(btn);
@@ -490,7 +501,9 @@
       var sch = p.schedule || { mode: 'realtime', timezone: 'UTC', quietHours: [], digestAt: '08:00' };
       var radios = document.querySelectorAll('input[name="schedule-mode"]');
       radios.forEach(function(r) { r.checked = (r.value === (sch.mode || 'realtime')); });
-      schedTzEl.value = sch.timezone || 'UTC';
+      var tz = sch.timezone || 'UTC';
+      ensureTimezoneOption(tz);
+      schedTzEl.value = tz;
       schedDigestEl.value = sch.digestAt || '08:00';
       renderQuietHours(sch.quietHours || []);
       profileDelBtn.disabled = state.profiles.length <= 1;
@@ -528,11 +541,17 @@
     function addQuietRow(from, to) {
       var row = document.createElement('div');
       row.className = 'quiet-row';
-      row.innerHTML =
-        '<input type="time" class="text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2" value="' + (from || '22:00') + '" />' +
-        '<input type="time" class="text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2" value="' + (to || '07:00') + '" />' +
-        '<button type="button" class="text-xs text-red-500 hover:text-red-600 px-2">×</button>';
-      row.querySelector('button').addEventListener('click', function() { row.remove(); });
+      var cls = 'text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2';
+      var fromEl = document.createElement('input');
+      fromEl.type = 'time'; fromEl.className = cls; fromEl.value = from || '22:00';
+      var toEl = document.createElement('input');
+      toEl.type = 'time'; toEl.className = cls; toEl.value = to || '07:00';
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'text-xs text-red-500 hover:text-red-600 px-2'; delBtn.textContent = '×';
+      delBtn.addEventListener('click', function() { row.remove(); });
+      row.appendChild(fromEl);
+      row.appendChild(toEl);
+      row.appendChild(delBtn);
       quietListEl.appendChild(row);
     }
     quietAddBtn.addEventListener('click', function() { addQuietRow('22:00', '07:00'); });
@@ -604,14 +623,14 @@
       var hasDiscord  = lines.some(function(l){ return l.toLowerCase().startsWith('discord://'); });
       var hasSlack    = lines.some(function(l){ return l.toLowerCase().startsWith('slack://'); });
       var hasTelegram = lines.some(function(l){ return l.toLowerCase().startsWith('tgram://'); });
-      var hasEmail    = lines.some(function(l){ return l.toLowerCase().startsWith('mailto:'); });
+      var hasEmail    = lines.some(function(l){ var ll = l.toLowerCase(); return ll.startsWith('mailto:') || ll.startsWith('mailtos:'); });
       if (hasDiscord)  types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>Discord</span>');
       if (hasSlack)    types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>Slack</span>');
       if (hasTelegram) types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span>Telegram</span>');
       if (hasEmail)    types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Email</span>');
       var other = lines.filter(function(l){
         var ll = l.toLowerCase();
-        return !ll.startsWith('discord://') && !ll.startsWith('slack://') && !ll.startsWith('tgram://') && !ll.startsWith('mailto:');
+        return !ll.startsWith('discord://') && !ll.startsWith('slack://') && !ll.startsWith('tgram://') && !ll.startsWith('mailto:') && !ll.startsWith('mailtos:');
       }).length;
       if (other > 0) types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zinc-400 inline-block"></span>' + other + ' other</span>');
       urlIndicator.innerHTML = '<span class="flex flex-wrap gap-3 text-xs text-zinc-400 dark:text-zinc-500">' + types.join('') + '</span>';
@@ -680,9 +699,12 @@
     }
 
     fetch('/api/settings')
-      .then(function(r){ return r.json(); })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
       .then(populateForm)
-      .catch(function(){ setStatus(false, 0); });
+      .catch(function(){ setStatus(false, 0); showError('Could not load settings from server.'); });
 
     saveBtn.addEventListener('click', function() {
       hideBanners();
@@ -705,11 +727,17 @@
         pollEl.focus();
         return;
       }
+      var maxSeen = parseInt(maxSeenEl.value, 10);
+      if (isNaN(maxSeen) || maxSeen < 1) {
+        showError('Max seen deals must be 1 or more.');
+        maxSeenEl.focus();
+        return;
+      }
 
       var payload = {
         profiles:            state.profiles,
         pollIntervalSeconds: interval,
-        maxSeenDeals:        parseInt(maxSeenEl.value, 10) || 500,
+        maxSeenDeals:        maxSeen,
         gamingSources: {
           gamerpower:      toggleGP.checked,
           gamerpowerGames: toggleGPGames.checked,
@@ -726,13 +754,15 @@
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify(payload),
       })
-        .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, data: d }; }); })
+        .then(function(r){
+          return r.json().catch(function(){ return {}; }).then(function(d){ return { ok: r.ok, status: r.status, data: d }; });
+        })
         .then(function(result) {
           if (result.ok) {
             showSuccess(result.data.savedAt);
             setStatus(true, payload.pollIntervalSeconds);
           } else {
-            showError(result.data.error || 'Save failed.');
+            showError(result.data.error || ('Save failed (HTTP ' + result.status + ').'));
           }
         })
         .catch(function(){ showError('Network error — could not reach server.'); })
@@ -778,6 +808,7 @@
 
     function timeAgo(iso) {
       var then = new Date(iso).getTime();
+      if (isNaN(then)) return '—';
       var diff = Date.now() - then;
       var sec  = Math.floor(diff / 1000);
       if (sec < 60) return 'just now';
@@ -812,6 +843,10 @@
     function escapeAttr(s) {
       return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
+    function safeUrl(u) {
+      var s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
 
     function buildDealHtml(d) {
       var dot   = SOURCE_COLORS[d.source] || '#a1a1aa';
@@ -830,24 +865,24 @@
         }).join('');
       }
       var title = d.title || 'Untitled';
-      var link  = d.link || '';
+      var link  = safeUrl(d.link);
       var titleHtml = link
-        ? '<a class="deal-title" href="' + escapeAttr(link) + '" target="_blank" rel="noopener">' + escapeHtml(title) + '</a>'
+        ? '<a class="deal-title" href="' + escapeAttr(link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>'
         : '<span class="deal-title">' + escapeHtml(title) + '</span>';
       var meta = [];
-      if (d.price) meta.push(d.price);
-      if (d.store) meta.push(d.store);
-      if (d.votes != null) meta.push('+' + d.votes + ' votes');
+      if (d.price) meta.push(escapeHtml(d.price));
+      if (d.store) meta.push(escapeHtml(d.store));
+      if (d.votes != null) meta.push('+' + escapeHtml(d.votes) + ' votes');
       return '<div class="deal-card">' +
         titleHtml +
         '<div class="deal-meta">' +
           '<span class="source-dot" style="background:' + dot + '"></span>' +
-          '<span>' + sourceName(d.source) + '</span>' +
+          '<span>' + escapeHtml(sourceName(d.source)) + '</span>' +
           (d.category ? '<span>' + escapeHtml(d.category) + '</span>' : '') +
           (meta.length ? '<span>' + meta.join(' · ') + '</span>' : '') +
           profileBadges +
           badge +
-          '<span>' + timeAgo(d.fetchedAt) + '</span>' +
+          '<span>' + escapeHtml(timeAgo(d.fetchedAt)) + '</span>' +
         '</div>' +
       '</div>';
     }
@@ -856,6 +891,7 @@
       var deals = cachedDeals;
       if (!deals || deals.length === 0) {
         dealsList.innerHTML = '';
+        dealsEmpty.querySelector('p').textContent = 'No deals in the last 24 hours';
         dealsEmpty.classList.remove('hidden');
         dealsPagination.style.display = 'none';
         return;
@@ -875,7 +911,7 @@
     }
 
     function renderDeals(deals) {
-      cachedDeals = deals || [];
+      cachedDeals = Array.isArray(deals) ? deals : [];
       currentPage = 1;
       dealCount.textContent = '(' + cachedDeals.length + ')';
       renderPage();
@@ -883,8 +919,13 @@
 
     function updateDealCount() {
       fetch('/api/deals/count')
-        .then(function(r) { return r.json(); })
-        .then(function(data) { dealCount.textContent = '(' + (data.count || 0) + ')'; })
+        .then(function(r) {
+          if (!r.ok) return null;
+          return r.json();
+        })
+        .then(function(data) {
+          if (data && typeof data.count === 'number') dealCount.textContent = '(' + data.count + ')';
+        })
         .catch(function() {});
     }
     updateDealCount();
@@ -899,10 +940,14 @@
 
     function loadDeals() {
       fetch('/api/deals')
-        .then(function(r) { return r.json(); })
+        .then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
         .then(renderDeals)
         .catch(function() {
           dealsList.innerHTML = '';
+          dealsPagination.style.display = 'none';
           dealsEmpty.classList.remove('hidden');
           dealsEmpty.querySelector('p').textContent = 'Failed to load deals.';
           dealCount.textContent = '(-)';

@@ -70,11 +70,16 @@ export async function logDeals(dataDir, allDeals, filteredDeals, seenIds, hashes
   const allKeywords   = profiles.flatMap(p => p.keywords ?? []);
   const minMinVotes   = profiles.length > 0 ? Math.min(...profiles.map(p => p.minVotes ?? 0)) : 0;
 
+  const batchHashes  = new Set();
+  const batchFuzzies = new Set();
+
   const entries = allDeals.map(deal => {
     let filterReason = null;
     let matched = profileMatches.get(deal.id) ?? [];
     const prev = existingMap.get(deal.id);
     let carried = null; // status from an earlier cycle, for deals seen before this one
+    const ch = contentHash(deal);
+    const fh = fuzzyHash(deal);
 
     if (!filteredSet.has(deal.id)) {
       if (allCategories.length > 0 && !matchesCategories(deal, allCategories)) {
@@ -95,15 +100,23 @@ export async function logDeals(dataDir, allDeals, filteredDeals, seenIds, hashes
         filterReason = prev.filterReason ?? null;
         if (matched.length === 0) matched = prev.profiles ?? [];
       }
+      batchHashes.add(ch);
+      batchFuzzies.add(fh);
     } else {
-      const ch = contentHash(deal);
-      const fh = fuzzyHash(deal);
       const hashSeenAt  = hashes.get(ch);
       const fuzzySeenAt = fuzzies.get(fh);
+      const wasKeptThisCycle = notifiedIds.has(deal.id) || queuedIds.has(deal.id) || matched.length > 0;
       if (hashSeenAt && (now - hashSeenAt) < DEDUP_WINDOW_MS) {
         filterReason = 'content duplicate';
       } else if (fuzzySeenAt && (now - fuzzySeenAt) < DEDUP_WINDOW_MS) {
         filterReason = 'cross-source duplicate';
+      } else if (!wasKeptThisCycle && batchHashes.has(ch)) {
+        filterReason = 'content duplicate';
+      } else if (!wasKeptThisCycle && batchFuzzies.has(fh)) {
+        filterReason = 'cross-source duplicate';
+      } else {
+        batchHashes.add(ch);
+        batchFuzzies.add(fh);
       }
     }
 

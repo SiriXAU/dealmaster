@@ -1,5 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
 import { startWebServer, buildMaskMap, unmaskSettings } from '../src/web.js';
 
 const URLS = ['discord://111/secret-token-abcd', 'tgram://bot:token/chat1234'];
@@ -114,6 +116,64 @@ describe('web server', () => {
       body: JSON.stringify({ profiles: [{ id: 'x', appriseUrls: ['json://a'], schedule: { timezone: 'Mars/Base' } }] }),
     });
     assert.strictEqual(res.status, 400);
+  });
+
+  it('returns HTTP 413 JSON instead of dropping the connection on oversized bodies', async () => {
+    for (const kb of [135, 512]) {
+      const res = await fetch(`${base(ctx.server)}/api/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pad: 'x'.repeat(kb * 1024) }),
+      });
+      assert.strictEqual(res.status, 413);
+      assert.deepStrictEqual(await res.json(), { error: 'Payload too large' });
+    }
+  });
+});
+
+describe('web UI script safety', () => {
+  it('parses cleanly and escapes untrusted deal fields and unsafe links', async () => {
+    const html = await fs.readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+    assert.ok(scripts.length >= 2, 'expected Tailwind config and main UI script');
+    const mainScript = scripts.at(-1);
+
+    // Syntax check the entire inline UI script.
+    assert.doesNotThrow(() => new vm.Script(mainScript));
+
+    // Extract pure rendering helpers (timeAgo..buildDealHtml) and test them directly.
+    const start = mainScript.indexOf('function timeAgo(');
+    const end   = mainScript.indexOf('function renderPage(');
+    assert.ok(start > 0 && end > start);
+    const helpers = vm.runInNewContext(
+      `${mainScript.slice(start, end)}; ({ timeAgo, safeUrl, buildDealHtml })`,
+      {},
+    );
+
+    assert.strictEqual(helpers.timeAgo('not-a-date'), '—');
+    assert.strictEqual(helpers.safeUrl('javascript:alert(1)'), '');
+    assert.strictEqual(helpers.safeUrl('https://example.com/deal'), 'https://example.com/deal');
+
+    const rendered = helpers.buildDealHtml({
+      title: '<b>Title</b>',
+      link: 'javascript:alert(1)',
+      price: '<img src=x onerror=alert(1)>',
+      store: 'A & <B>',
+      source: '<svg onload=alert(1)>',
+      category: '<script>x</script>',
+      votes: 5,
+      fetchedAt: 'invalid',
+      wasNotified: false,
+      wasQueued: false,
+      filterReason: '<b>reason</b>',
+      profiles: ['<p>'],
+    });
+    assert.ok(!rendered.includes('javascript:'), 'unsafe link protocol must not render');
+    assert.ok(!rendered.includes('<img'), 'price must be HTML-escaped');
+    assert.ok(!rendered.includes('<svg'), 'unknown source must be HTML-escaped');
+    assert.ok(!rendered.includes('<script>'), 'category must be HTML-escaped');
+    assert.ok(rendered.includes('A &amp; &lt;B&gt;'), 'store must be HTML-escaped');
+    assert.ok(!rendered.includes('NaN'), 'invalid fetchedAt must not produce NaN');
   });
 });
 

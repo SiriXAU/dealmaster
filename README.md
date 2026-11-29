@@ -40,7 +40,7 @@ Dealmaster monitors deal feeds and sends notifications via [Apprise](https://git
 - Graceful shutdown on `SIGTERM`/`SIGINT` (plays well with `podman-compose down`) — pending digests are persisted before exit
 - **Atomic data files** — everything in the data volume is written via temp file + rename, so a crash can't leave a corrupt file behind
 - **Runs as a non-root user** inside the container
-- **Test suite** — unit tests across filter, fetcher, config, notifier, store, scheduler, digest queue, settings, monitor, and web modules; `npm test` (runs in CI on every push and pull request)
+- **Test suite** — unit tests across all `src/` modules (filter, fetcher, config, notifier, store, scheduler, digest queue, settings, monitor, web, deal log, history, atomic writes, and logger); `npm test` (runs in CI on every push and pull request)
 
 ---
 
@@ -224,7 +224,7 @@ ssh -L 8080:localhost:8080 your-server
 |---|---|---|
 | `GET` | `/` | HTML settings UI |
 | `GET` | `/api/settings` | Current configuration as JSON (notification URLs masked) |
-| `POST` | `/api/settings` | Save new configuration — requires `Content-Type: application/json` and a same-origin request (validated, returns `{error, field}` on failure) |
+| `POST` | `/api/settings` | Save new configuration — requires `Content-Type: application/json` and a same-origin request (128 KB max body; validated, returns `{error, field}` on failure) |
 | `GET` | `/api/history` | Last 50 notified deals as JSON array |
 | `GET` | `/api/deals` | All deals from the last 24 hours with filter/notify status |
 | `GET` | `/api/deals/count` | `{"count":…,"notified":…}` for the last 24 hours |
@@ -284,7 +284,7 @@ APPRISE_URLS=discord://id/token,slack://TokenA/TokenB/TokenC/Channel
 
 If a notification fails, Dealmaster retries it on the next poll(s), up to 3 attempts in total — and only to the destinations that failed, so the ones that already got it don't receive a duplicate. Pending retries are kept in memory, so a restart drops them.
 
-> **Security note:** Treat your notification URLs as secrets — they grant posting access to your channels. Keep them out of version control — `.env` is in `.gitignore` for this reason. URLs can't start with `-` (they'd be read as an Apprise option), and the web API never returns them in full.
+> **Security note:** Treat your notification URLs as secrets — they grant posting access to your channels. Keep them out of version control and container images — `.env` is in `.gitignore` and `.dockerignore` for this reason. URLs can't start with `-` (they'd be read as an Apprise option), and the web API never returns them in full.
 
 ---
 
@@ -360,7 +360,7 @@ MIN_VOTES=10
 
 ## Gaming Sources
 
-Three optional gaming deal feeds can be enabled independently — from the web UI (Gaming Sources card) or via environment variables. All are disabled by default and have no effect on OzBargain behaviour when off.
+Four optional gaming deal feeds can be enabled independently — from the web UI (Gaming Sources card) or via environment variables. All are disabled by default and have no effect on OzBargain behaviour when off.
 
 | Source | API / Feed | Deal type | Discord colour |
 |---|---|---|---|
@@ -612,13 +612,17 @@ dealmaster/
 │   ├── digestQueue.test.js # Queue enqueue/drain/cap tests
 │   ├── settings.test.js    # Profile schema + legacy migration tests
 │   ├── monitor.test.js     # Poll cycle: dedup, retries, seeding, digest queueing
-│   └── web.test.js         # Web API: masking, CSRF, auth, validation
+│   ├── web.test.js         # Web API: masking, CSRF, auth, validation, size limit, UI escaping
+│   ├── dealLog.test.js     # Deal activity log: statuses, dedup reasons, 24h pruning
+│   ├── fsUtil.test.js      # Atomic write: temp cleanup, failure safety, concurrency
+│   ├── history.test.js     # Notification history: ordering, 50-item cap, failure handling
+│   └── logger.test.js      # Log level thresholds and formatting
 ├── public/
 │   └── index.html          # Web settings UI
 ├── .github/workflows/
 │   ├── test.yml            # Runs npm test on Node 18 + 22 for every push to main and every PR
 │   ├── bump-version.yml    # Manual: bump version and open a release PR
-│   ├── release.yml         # Tags + GitHub Release when a release PR merges
+│   ├── release.yml         # Tags + GitHub Release when package.json version bumps on main
 │   └── publish.yml         # Builds and pushes the container image to GHCR
 ├── preview.html            # Static mock-up of the settings UI
 ├── Dockerfile              # node:22-alpine image with Python3 + apprise; runs as the `node` user

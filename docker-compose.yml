@@ -11,9 +11,14 @@ services:
       - POLL_INTERVAL_SECONDS=${POLL_INTERVAL_SECONDS:-120}
       - MIN_VOTES=${MIN_VOTES:-0}
       - MAX_SEEN_DEALS=${MAX_SEEN_DEALS:-500}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
       - WEB_PASSWORD=${WEB_PASSWORD:-}
       - WEB_TRUSTED_ORIGINS=${WEB_TRUSTED_ORIGINS:-}
       - STARTUP_NOTIFICATION=${STARTUP_NOTIFICATION:-true}
+      - GAMERPOWER_ENABLED=${GAMERPOWER_ENABLED:-false}
+      - GAMERPOWER_GAMES_ENABLED=${GAMERPOWER_GAMES_ENABLED:-false}
+      - GAMERPOWER_LOOT_ENABLED=${GAMERPOWER_LOOT_ENABLED:-false}
+      - EPICBUNDLE_ENABLED=${EPICBUNDLE_ENABLED:-false}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>r.json()).then(j=>{if(!j.healthy)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 60s

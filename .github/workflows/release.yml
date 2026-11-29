@@ -1,10 +1,10 @@
 name: Create tag and GitHub Release
 
-# Triggers only when package.json is updated on main — which only happens
-# when a release bump PR (from bump-version.yml) is merged.
-# Covers all three GitHub merge strategies:
-#   - squash/rebase: head_commit message = "chore: bump version to vX.Y.Z"
-#   - merge commit:  head_commit message = "Merge pull request #N from .../release/vX.Y.Z"
+# Triggers when package.json is updated on main. Creates the git tag, GitHub
+# Release, and versioned container image whenever package.json's version
+# changes to a new X.Y.Z semver that is not yet tagged — works for both
+# code PRs that include a version bump and bump-version.yml PRs, under any
+# GitHub merge strategy (merge commit, squash, or rebase).
 on:
   push:
     branches: [main]
@@ -12,9 +12,6 @@ on:
 
 jobs:
   release:
-    if: |
-      startsWith(github.event.head_commit.message, 'chore: bump version to v') ||
-      contains(github.event.head_commit.message, '/release/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create tags and releases
@@ -26,29 +23,66 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Read version from package.json
+      - name: Check package.json version
         id: ver
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION"  >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION"     >> "$GITHUB_OUTPUT"
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}"         >> "$GITHUB_OUTPUT"
+
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Skipping release: '${VERSION}' is not a plain X.Y.Z semver version."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          PREV_VERSION=""
+          if [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            if PREV_PKG=$(git show "${BEFORE_SHA}:package.json" 2>/dev/null); then
+              PREV_VERSION=$(node -e "try { console.log(JSON.parse(process.argv[1]).version || ''); } catch {}" "$PREV_PKG")
+            fi
+          fi
+
+          if [ "$VERSION" = "$PREV_VERSION" ]; then
+            echo "Skipping release: package.json version unchanged (${VERSION})."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Skipping release: tag ${TAG} already exists."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Releasing ${TAG} (previous: ${PREV_VERSION:-none})."
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
 
       - name: Configure git
+        if: steps.ver.outputs.should_release == 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Create and push tag
+        if: steps.ver.outputs.should_release == 'true'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          git tag ${{ steps.ver.outputs.tag }} -m "Release ${{ steps.ver.outputs.tag }}"
-          git push origin ${{ steps.ver.outputs.tag }}
+          git tag "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
 
       - name: Create GitHub Release
+        if: steps.ver.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          gh release create ${{ steps.ver.outputs.tag }} \
-            --title "dealmaster ${{ steps.ver.outputs.tag }}" \
+          gh release create "$TAG" \
+            --title "dealmaster $TAG" \
             --generate-notes \
             --verify-tag
 
@@ -56,11 +90,13 @@ jobs:
       # other workflows, so publish.yml's tag trigger never fires on its own.
       # workflow_dispatch is the documented exception, so trigger it explicitly.
       - name: Publish versioned container image
+        if: steps.ver.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
         run: |
           gh workflow run publish.yml \
             --repo "${{ github.repository }}" \
             --ref "${{ github.ref_name }}" \
-            -f tag=${{ steps.ver.outputs.tag }}
-          echo "Dispatched publish.yml for ${{ steps.ver.outputs.tag }}"
+            -f "tag=$TAG"
+          echo "Dispatched publish.yml for $TAG"
