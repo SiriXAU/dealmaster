@@ -2,511 +2,1206 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FF6600" />
   <title>dealmaster &middot; settings</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'media',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
-    }
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add('js');</script>
   <style>
-    body { background: #f4f4f5; }
-    @media (prefers-color-scheme: dark) { body { background: #18181b; } }
-
-    input:focus, textarea:focus, select:focus {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(255,102,0,0.18);
-      border-color: #FF6600 !important;
+    /* ── Tokens ─────────────────────────────────────────────────────────── */
+    :root {
+      --paper:        #F7F3EE;
+      --surface:      #FFFFFF;
+      --surface-2:    #FBF8F4;
+      --field:        #FBF8F4;
+      --ink:          #171310;
+      --ink-2:        #4B443E;
+      --muted:        #675F57;
+      --line:         #E7DFD5;
+      --line-2:       #D7CCBE;
+      --control-line: #8D847B;
+      --brand:        #FF6600;
+      --brand-hi:     #FF7A1F;
+      --brand-lo:     #E85A00;
+      --brand-ink:    #B84A00;
+      --brand-soft:   #FFEDE0;
+      --on-brand:     #1A0E04;
+      --ok:           #15803D;
+      --ok-soft:      #DCFCE7;
+      --on-ok:        #FFFFFF;
+      --warn:         #B45309;
+      --warn-soft:    #FEF3C7;
+      --bad:          #B91C1C;
+      --bad-soft:     #FEE2E2;
+      --bad-armed:    #B91C1C;
+      --on-bad:       #FFFFFF;
+      --shadow:       0 1px 0 rgba(23,19,16,.04), 0 10px 30px -18px rgba(23,19,16,.28);
+      --radius-lg:    20px;
+      --radius:       14px;
+      --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+      --font-body:    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-mono:    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ease:         cubic-bezier(.2,.7,.2,1);
+      --spring:       cubic-bezier(.34,1.4,.5,1);
     }
-    .save-btn { background: #FF6600; }
-    .save-btn:hover  { background: #e65c00; }
-    .save-btn:active { background: #cc5200; }
-    .save-btn:disabled { background: #aaa; cursor: not-allowed; }
-
-    input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
-
-    [data-chip][data-active="true"]  { background:#FF6600; color:#fff; border-color:#FF6600; }
-    [data-chip][data-active="false"] { background:#fff; color:#3f3f46; border-color:#e4e4e7; }
     @media (prefers-color-scheme: dark) {
-      [data-chip][data-active="false"] { background:#3f3f46; color:#d4d4d8; border-color:#52525b; }
+      :root {
+        --paper:        #0E0C0A;
+        --surface:      #17140F;
+        --surface-2:    #1E1A15;
+        --field:        #120F0C;
+        --ink:          #F6EFE6;
+        --ink-2:        #D2C8BC;
+        --muted:        #A09689;
+        --line:         #2E2820;
+        --line-2:       #3E362C;
+        --control-line: #73695E;
+        --brand-ink:    #FF8A3D;
+        --brand-soft:   #3A1E08;
+        --ok:           #4ADE80;
+        --ok-soft:      #0F2E1A;
+        --on-ok:        #03140A;
+        --warn:         #FCD34D;
+        --warn-soft:    #3A2A06;
+        --bad:          #F87171;
+        --bad-soft:     #3A1212;
+        --bad-armed:    #DC2626;
+        --on-bad:       #FFFFFF;
+        --shadow:       0 1px 0 rgba(0,0,0,.4), 0 14px 36px -18px rgba(0,0,0,.8);
+      }
     }
 
-    .tab-bar { display: flex; gap: 0; border-bottom: 1px solid #e4e4e7; }
-    @media (prefers-color-scheme: dark) { .tab-bar { border-color: #3f3f46; } }
-    .tab-btn {
-      flex: 1; padding: 10px 16px; font-size: 13px; font-weight: 500;
-      border: none; background: none; cursor: pointer;
-      color: #71717a; border-bottom: 2px solid transparent;
-      transition: color 0.15s, border-color 0.15s;
+    /* ── Base ───────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-padding-top: 84px;
+      scroll-padding-bottom: 180px;
     }
-    .tab-btn:hover { color: #3f3f46; }
-    @media (prefers-color-scheme: dark) { .tab-btn:hover { color: #d4d4d8; } }
-    .tab-btn.active { color: #FF6600; border-bottom-color: #FF6600; }
-
-    /* Profile pills */
-    .profile-pill {
-      padding: 6px 14px; border-radius: 9999px; border: 1px solid #e4e4e7;
-      font-size: 12px; font-weight: 500; cursor: pointer; background: #fff;
-      color: #3f3f46; transition: all 0.15s;
+    @media (min-width: 960px) {
+      html { scroll-padding-top: 32px; scroll-padding-bottom: 110px; }
     }
-    .profile-pill:hover { background:#fafafa; }
-    .profile-pill.active { background:#FF6600; color:#fff; border-color:#FF6600; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh;
+      font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+      color: var(--ink); background: var(--paper);
+      -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(70rem 46rem at -12% -18%, rgba(255,102,0,.13), transparent 60%),
+        radial-gradient(44rem 34rem at 108% 4%, rgba(255,102,0,.07), transparent 62%);
+    }
     @media (prefers-color-scheme: dark) {
-      .profile-pill { background:#27272a; color:#d4d4d8; border-color:#3f3f46; }
-      .profile-pill:hover { background:#3f3f46; }
+      body::before {
+        background:
+          radial-gradient(70rem 46rem at -12% -18%, rgba(255,102,0,.16), transparent 60%),
+          radial-gradient(44rem 34rem at 108% 4%, rgba(255,102,0,.08), transparent 62%);
+      }
     }
-    .profile-add {
-      padding: 6px 12px; border-radius: 9999px; border: 1px dashed #d4d4d8;
-      font-size: 12px; font-weight: 500; cursor: pointer; background: transparent;
-      color: #71717a;
+    h1, h2, h3 { margin: 0; font-family: var(--font-display); letter-spacing: -.02em; line-height: 1.1; }
+    p { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    code { font-family: var(--font-mono); font-size: .92em; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    .profile-add:hover { border-color:#FF6600; color:#FF6600; }
+    .skip-link {
+      position: absolute; left: 12px; top: -48px; z-index: 100; padding: 10px 14px;
+      background: var(--ink); color: var(--paper); border-radius: 10px; text-decoration: none; font-weight: 600;
+    }
+    .skip-link:focus { top: 12px; }
 
-    /* Deal cards */
-    .deal-card {
-      display: flex; flex-direction: column; gap: 6px;
-      padding: 14px 16px; border-bottom: 1px solid #f4f4f5;
-      transition: background 0.1s;
-    }
-    @media (prefers-color-scheme: dark) { .deal-card { border-color: #27272a; } }
-    .deal-card:hover { background: #fafafa; }
-    @media (prefers-color-scheme: dark) { .deal-card:hover { background: #27272a; } }
+    /* ── Shell ──────────────────────────────────────────────────────────── */
+    .app { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+    .shell { min-width: 0; }
 
-    .deal-title {
-      font-size: 13px; font-weight: 500; line-height: 1.4;
-      color: #18181b; text-decoration: none;
+    /* Desktop rail */
+    .rail { display: none; }
+    @media (min-width: 960px) {
+      .app { grid-template-columns: 268px minmax(0, 1fr); }
+      .rail {
+        display: flex; flex-direction: column; gap: 32px;
+        position: sticky; top: 0; height: 100vh; height: 100dvh;
+        padding: 30px 22px; border-right: 1px solid var(--line);
+        background: color-mix(in srgb, var(--surface) 78%, var(--paper));
+        backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+      }
     }
-    .deal-title:hover { color: #FF6600; }
-    @media (prefers-color-scheme: dark) { .deal-title { color: #f4f4f5; } }
 
-    .deal-meta {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      font-size: 11px; color: #71717a;
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+      display: grid; place-items: center; background: var(--brand); color: var(--on-brand);
+      box-shadow: 0 10px 24px -12px var(--brand), inset 0 1px 0 rgba(255,255,255,.35);
     }
-    @media (prefers-color-scheme: dark) { .deal-meta { color: #a1a1aa; } }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand-name { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: -.03em; line-height: 1; }
+    .brand-sub { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
 
-    .source-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-
-    .filter-badge {
-      font-size: 10px; padding: 2px 7px; border-radius: 9999px;
-      font-weight: 500; white-space: nowrap;
+    .rail-nav { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn {
+      position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px;
+      padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: transparent;
+      color: var(--ink-2); font-weight: 500; font-size: 15px; text-align: left;
+      transition: background .2s var(--ease), color .2s var(--ease), border-color .2s;
     }
-    .filter-badge.ok    { background: #dcfce7; color: #166534; }
-    .filter-badge.queue { background: #fef3c7; color: #92400e; }
-    .filter-badge.skip  { background: #f4f4f5; color: #71717a; }
-    .filter-badge.profile { background: #ffedd5; color: #9a3412; }
+    .nav-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+    .nav-btn:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+    .nav-btn[aria-current="page"] {
+      background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow);
+    }
+    .nav-btn[aria-current="page"]::before {
+      content: ""; position: absolute; left: -22px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--brand);
+    }
+    .nav-btn[aria-current="page"] svg { color: var(--brand); }
+    .count {
+      margin-left: auto; min-width: 26px; padding: 2px 8px; border-radius: 999px; text-align: center;
+      font-family: var(--font-mono); font-size: 12px; background: var(--brand-soft); color: var(--brand-ink);
+    }
+
+    .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+    .status-card { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 0; padding-top: 14px; border-top: 1px dashed var(--line-2); }
+    .stats dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+    .stats dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+
+    /* Live status */
+    .live { position: relative; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: var(--control-line); margin-top: 6px; }
+    .live::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid currentColor; opacity: 0; }
+    .live[data-state="live"] { background: var(--ok); color: var(--ok); }
+    .live[data-state="live"]::after { animation: ping 2.2s var(--ease) infinite; }
+    .live[data-state="stalled"] { background: var(--warn); color: var(--warn); }
+    .live[data-state="offline"] { background: var(--bad); color: var(--bad); }
+    .status { display: flex; gap: 12px; align-items: flex-start; }
+    .status-title { font-weight: 600; font-size: 14px; }
+    .status-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 36px; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface);
+      font-size: 12px; font-weight: 600; color: var(--ink-2);
+      transition: border-color .2s, background .2s;
+    }
+    .status-pill:hover { border-color: var(--control-line); color: var(--ink); }
+    .status-pill .live { margin-top: 0; width: 8px; height: 8px; }
+    .status-pill .live::after { inset: -4px; }
+    .status-pill .chev { width: 14px; height: 14px; color: var(--muted); transition: transform .2s var(--ease); }
+    .status-pill[aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+    /* Mobile top bar + status sheet + dock */
+    .topbar-wrap {
+      position: sticky; top: 0; z-index: 30;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: calc(env(safe-area-inset-top) + 10px) 18px 10px;
+    }
+    .mobile-status-panel {
+      padding: 0 18px 14px;
+      animation: rise .22s var(--ease) both;
+    }
+    .mobile-status-panel .status-card { padding: 14px; }
+    .mobile-status-panel .stats { margin-top: 10px; padding-top: 10px; }
+    .mobile-status-panel .stats dd { font-size: 20px; }
+    @media (min-width: 960px) { .topbar-wrap { display: none; } }
+
+    .dock {
+      position: fixed; z-index: 40; left: 12px; right: 12px;
+      bottom: calc(env(safe-area-inset-bottom) + 10px);
+      display: grid; grid-template-columns: 1fr 1fr; padding: 6px; border-radius: 22px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+      border: 1px solid var(--line); box-shadow: 0 18px 40px -18px rgba(23,19,16,.45);
+    }
+    .dock-ind {
+      position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 2);
+      border-radius: 16px; background: var(--brand); box-shadow: 0 8px 18px -10px var(--brand);
+      transition: transform .5s var(--spring);
+    }
+    .app[data-view="deals"] ~ .dock .dock-ind { transform: translateX(100%); }
+    .dock-btn {
+      position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 54px; border: 0; background: transparent; border-radius: 16px; color: var(--ink-2);
+      font-size: 12px; font-weight: 600; transition: color .3s var(--ease);
+    }
+    .dock-btn svg { width: 20px; height: 20px; }
+    .dock-btn[aria-current="page"] { color: var(--on-brand); }
+    .dock-label { display: inline-flex; align-items: center; gap: 5px; }
+    .dock-badge {
+      padding: 0 6px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      background: var(--brand-soft); color: var(--brand-ink);
+    }
+    .dock-btn[aria-current="page"] .dock-badge { background: rgba(26,14,4,.16); color: var(--on-brand); }
+    @media (min-width: 960px) { .dock { display: none; } }
+
+    /* Main */
+    .main { position: relative; padding: 18px 16px 116px; }
+    @media (min-width: 960px) { .main { padding: 46px 56px 72px; max-width: 1240px; } }
+
+    .view { display: none; }
+    .view.active { display: block; animation: view-in .35s var(--ease); }
+    .view.active .page-head, .view.active .card { animation: rise .45s var(--ease); }
+
+    .page-head { margin-bottom: 22px; }
+    .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-ink); margin-bottom: 8px; }
+    .page-head h1 { font-size: clamp(30px, 4.4vw, 46px); font-weight: 800; }
+    .lede { margin-top: 10px; max-width: 60ch; color: var(--muted); font-size: 15px; }
+    .page-head.row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .deals-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .deals-actions .hint { margin-top: 0; }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-head { padding: 20px 22px 0; }
+    .card-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    #profile-card .card-head { padding: 20px 22px 18px; }
+    .card-head h2 { font-size: 18px; font-weight: 700; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .hint a { color: var(--brand-ink); font-weight: 500; text-decoration: none; }
+    .hint a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .section { padding: 22px; border-top: 1px solid var(--line); scroll-margin-top: 88px; }
+    .section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+    .section-head .step { font-family: var(--font-mono); font-size: 12px; color: var(--brand-ink); }
+    .section-head h3 { font-size: 17px; font-weight: 700; }
+    .section-body { margin-top: 14px; }
+    .label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .02em; margin-bottom: 6px; }
+
+    /* Layout: settings */
+    .settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+    .editor { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    @media (min-width: 960px) {
+      .settings { grid-template-columns: 310px minmax(0, 1fr); gap: 28px; }
+      .profiles {
+        position: sticky; top: 28px;
+        max-height: calc(100dvh - 56px);
+        display: flex; flex-direction: column;
+      }
+      .profiles .ticket-row-wrap { overflow-y: auto; scrollbar-width: thin; }
+    }
+
+    /* Profile tickets — the signature: each profile is a deal voucher with notched edges */
+    .mobile-add-profile { flex-shrink: 0; }
+    @media (min-width: 960px) { .mobile-add-profile { display: none; } }
+
+    .ticket-row-wrap { position: relative; }
+    .ticket-row-wrap::after {
+      content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 34px; pointer-events: none;
+      background: linear-gradient(to right, transparent, var(--surface));
+      transition: opacity .2s var(--ease);
+    }
+    .ticket-row-wrap[data-scrolled-end="true"]::after { opacity: 0; }
+    @media (min-width: 960px) { .ticket-row-wrap::after { display: none; } }
+
+    .ticket-row {
+      display: flex; gap: 26px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+      padding: 16px 24px 18px 20px;
+    }
+    .ticket-row::-webkit-scrollbar { display: none; }
+    .ticket {
+      position: relative; flex: 0 0 214px; scroll-snap-align: start;
+      display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; text-align: left;
+      background: var(--surface-2); color: var(--ink); border: 1px solid var(--control-line); border-radius: 16px;
+      transition: transform .3s var(--spring), background .25s var(--ease), border-color .25s, box-shadow .25s var(--ease), color .25s;
+    }
+    @media (min-width: 960px) {
+      .ticket-row { flex-direction: column; gap: 12px; overflow: visible; padding: 16px 20px 20px; }
+      .ticket { flex: 0 0 auto; }
+    }
+    .ticket::before, .ticket::after {
+      content: ""; position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--control-line); box-sizing: border-box;
+    }
+    .ticket::before { left: -9px; }
+    .ticket::after { right: -9px; }
+    .ticket:hover { transform: translateY(-2px); border-color: var(--brand); }
+    .ticket:active { transform: scale(.97); }
+    .ticket[aria-pressed="true"] {
+      background: var(--brand); border-color: var(--brand); color: var(--on-brand);
+      box-shadow: 0 16px 30px -18px var(--brand);
+    }
+    .ticket[aria-pressed="true"]::before, .ticket[aria-pressed="true"]::after { border-color: transparent; }
+    .ticket-name { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ticket-meta { font-size: 12px; color: var(--muted); }
+    .ticket[aria-pressed="true"] .ticket-meta { color: rgba(26,14,4,.88); }
+    .ticket-tag {
+      align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px;
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
+    }
+    .ticket[aria-pressed="true"] .ticket-tag { background: rgba(26,14,4,.14); }
+    .ticket.add {
+      flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-height: 58px;
+      background: transparent; border-style: dashed; border-color: var(--control-line); color: var(--muted); font-weight: 600; font-size: 14px;
+    }
+    .ticket.add::before, .ticket.add::after { display: none; }
+    .ticket.add:hover { color: var(--brand-ink); border-color: var(--brand); }
+    .ticket.add svg { width: 18px; height: 18px; }
+
+    /* Fields */
+    .field {
+      width: 100%; min-height: 46px; padding: 11px 14px; border-radius: 12px;
+      background: var(--field); border: 1px solid var(--control-line); font-size: 15px;
+      scroll-margin-top: 88px;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    .field::placeholder { color: var(--muted); opacity: 1; }
+    .field:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(255,102,0,.18); }
+    .field.mono { font-family: var(--font-mono); font-size: 13px; line-height: 1.6; resize: vertical; min-height: 96px; }
+    select.field {
+      appearance: none; -webkit-appearance: none; padding-right: 40px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%234B443E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 16px 16px;
+    }
     @media (prefers-color-scheme: dark) {
-      .filter-badge.ok    { background: #14532d; color: #86efac; }
-      .filter-badge.queue { background: #78350f; color: #fcd34d; }
-      .filter-badge.skip  { background: #27272a; color: #a1a1aa; }
-      .filter-badge.profile { background: #7c2d12; color: #fed7aa; }
+      select.field {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23D2C8BC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+      }
+    }
+    .url-indicator { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 18px; }
+    .url-indicator span { display: inline-flex; align-items: center; gap: 6px; }
+    .url-indicator i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .name-row { display: flex; align-items: center; gap: 12px; }
+    .name-row .grow { flex: 1; min-width: 0; }
+
+    .btn-ghost {
+      min-height: 40px; padding: 0 14px; border-radius: 12px; background: transparent;
+      border: 1px solid var(--control-line); color: var(--ink-2); font-weight: 600; font-size: 14px;
+      transition: background .2s, color .2s, border-color .2s, transform .15s;
+    }
+    .btn-ghost:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+    .btn-ghost:active { transform: scale(.97); }
+    .btn-ghost.danger { border-color: transparent; color: var(--bad); }
+    .btn-ghost.danger:hover { background: var(--bad-soft); color: var(--bad); }
+    .btn-ghost.danger.armed { background: var(--bad-armed); color: var(--on-bad); border-color: var(--bad-armed); animation: nudge .4s var(--ease); }
+    .btn-ghost:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn-ghost.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+
+    .btn-add-window {
+      min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px dashed var(--control-line); background: transparent;
+      color: var(--brand-ink); font-weight: 600; font-size: 13px; transition: background .2s, border-color .2s;
+    }
+    .btn-add-window:hover { background: var(--brand-soft); border-color: var(--brand); }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip {
+      min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--control-line);
+      background: var(--surface-2); color: var(--ink-2); font-size: 13px; font-weight: 600;
+      transition: background .25s var(--ease), color .25s, border-color .25s, transform .2s var(--ease);
+    }
+    .chip:hover { border-color: var(--brand); color: var(--ink); }
+    .chip:active { transform: scale(.95); }
+    .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+    .chip.pop { animation: chip-pop .38s var(--spring); }
+
+    /* Switch */
+    .switch { position: relative; display: inline-block; width: 46px; height: 28px; flex-shrink: 0; }
+    .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+    .switch .track {
+      position: absolute; inset: 0; border-radius: 999px; background: var(--control-line); transition: background .3s var(--ease);
+    }
+    .switch .track::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.28); transition: transform .4s var(--spring);
+    }
+    .switch input:checked + .track { background: var(--brand); }
+    .switch input:checked + .track::after { transform: translateX(18px); }
+    .switch input:focus-visible + .track { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brand); }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+    .toggle-row:first-child { border-top: 0; padding-top: 4px; }
+    .toggle-title { font-weight: 600; font-size: 14px; }
+    .toggle-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Segmented control */
+    .seg {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px;
+      background: var(--field); border: 1px solid var(--control-line); border-radius: 14px; max-width: 380px;
+    }
+    .seg label {
+      position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 11px;
+      font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .2s, background .25s var(--ease), box-shadow .25s;
+    }
+    .seg label:hover { color: var(--ink); }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg label:has(input:checked) { background: var(--surface); color: var(--brand-ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+    .seg label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 560px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .quiet-list { display: flex; flex-direction: column; gap: 10px; }
+    .quiet-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+      gap: 10px; align-items: end; animation: rise .35s var(--ease) both;
+    }
+    .quiet-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .quiet-lbl { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
+    .quiet-row .field { min-height: 42px; padding: 8px 10px; }
+    .quiet-empty { font-size: 13px; color: var(--muted); padding: 12px 14px; border: 1px dashed var(--control-line); border-radius: 12px; }
+    .quiet-del {
+      width: 44px; height: 42px; border-radius: 10px; border: 1px solid transparent; background: transparent;
+      color: var(--muted); font-size: 20px; line-height: 1;
+      transition: background .2s, color .2s;
+    }
+    @media (hover: hover) {
+      .quiet-del:hover { background: var(--bad-soft); color: var(--bad); }
     }
 
-    .deals-empty { text-align: center; padding: 48px 16px; color: #a1a1aa; font-size: 13px; }
-    .deals-empty svg { width: 40px; height: 40px; margin: 0 auto 12px; opacity: 0.3; }
+    @media (max-width: 479px) {
+      .quiet-row {
+        grid-template-columns: minmax(0, 1fr) 44px;
+        grid-template-rows: auto auto;
+        gap: 8px 10px;
+        align-items: center;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface-2);
+      }
+      .quiet-field {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+      }
+      .quiet-row .field { font-size: 14px; padding: 8px 10px; }
+      .quiet-del { grid-column: 2; grid-row: 1 / span 2; align-self: center; height: 44px; }
+    }
 
-    .quiet-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+    .global-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 560px) { .global-grid { grid-template-columns: 1fr 1fr; } }
+
+    /* Save bar — calm in-flow when clean; fixed above mobile dock or sticky on desktop when unsaved/saving/flashing/erroring */
+    .savebar {
+      position: static;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 10px 10px 18px; border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1px solid var(--line); box-shadow: var(--shadow);
+      transition: border-color .2s var(--ease), box-shadow .25s var(--ease);
+    }
+    .savebar.dirty, .savebar.loading, .savebar.error, .savebar.saved-flash {
+      position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 86px); z-index: 35;
+      box-shadow: 0 18px 40px -20px rgba(23,19,16,.5);
+    }
+    @media (max-width: 959px) {
+      .app:has(.savebar.dirty, .savebar.loading, .savebar.error, .savebar.saved-flash) .main {
+        padding-bottom: 196px;
+      }
+    }
+    .savebar.error { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+    .savebar.shake { animation: shake .42s var(--ease); }
+    .save-state { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-weight: 500; min-width: 0; }
+    .save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+    .savebar.dirty .save-dot { background: var(--brand); animation: pulse-dot 1.6s var(--ease) infinite; }
+    .savebar.dirty .save-state { color: var(--ink); }
+    .savebar.error .save-dot { background: var(--bad); animation: none; }
+    .savebar.error .save-state { color: var(--bad); font-weight: 600; }
+    @media (min-width: 960px) {
+      .savebar.dirty, .savebar.loading, .savebar.error, .savebar.saved-flash {
+        position: sticky; left: auto; right: auto; bottom: 22px; z-index: 20;
+      }
+    }
+
+    .btn-primary {
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
+      min-height: 46px; padding: 0 22px; border: 0; border-radius: 13px; background: var(--brand); color: var(--on-brand);
+      font-weight: 700; font-size: 15px; box-shadow: 0 10px 22px -12px var(--brand), inset 0 1px 0 rgba(255,255,255,.3);
+      transition: background .2s, transform .15s var(--ease), box-shadow .2s, color .2s;
+    }
+    .btn-primary:hover { background: var(--brand-hi); }
+    .btn-primary:active { transform: scale(.97); background: var(--brand-lo); }
+    .btn-primary:disabled { cursor: progress; opacity: .85; }
+    .btn-primary .spin {
+      width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(26,14,4,.25); border-top-color: var(--on-brand);
+      display: none; animation: spin .7s linear infinite;
+    }
+    .btn-primary.loading .spin { display: inline-block; }
+    .btn-primary.done { background: var(--ok); color: var(--on-ok); box-shadow: 0 10px 22px -12px var(--ok); }
+
+    /* Banners */
+    .banner {
+      display: none; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 500;
+      border: 1px solid; animation: rise .4s var(--ease) both; margin-bottom: 20px; flex-wrap: wrap;
+      scroll-margin-top: 88px;
+    }
+    .banner.show { display: flex; }
+    .banner svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+    .banner > span:not(.meta) { flex: 1; min-width: 0; }
+    .banner .meta { margin-left: auto; font-size: 12px; opacity: .9; white-space: nowrap; align-self: center; }
+    .banner.ok  { background: var(--ok-soft);  color: var(--ok);  border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+    .banner.err { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+
+    /* Deals */
+    .deals-card { margin-bottom: 18px; }
+    .deal {
+      position: relative; display: grid; grid-template-columns: 4px minmax(0, 1fr); gap: 16px;
+      padding: 16px 22px 16px 0; border-top: 1px solid var(--line);
+      animation: rise .55s var(--ease) both; animation-delay: calc(min(var(--i, 0), 14) * 40ms);
+      transition: background .2s var(--ease);
+    }
+    .deal:first-child { border-top: 0; }
+    .deal:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+    .deal-bar { align-self: stretch; border-radius: 0 4px 4px 0; background: var(--src, var(--brand)); margin-left: 0; }
+    .deal-body { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-left: 0; }
+    .deal-title { font-weight: 600; font-size: 15px; line-height: 1.35; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+    a.deal-title::after { content: "\00a0↗"; font-size: .84em; color: var(--muted); font-weight: 500; white-space: nowrap; }
+    a.deal-title:hover { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    a.deal-title:hover::after { color: var(--brand-ink); }
+    .deal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; color: var(--muted); }
+    .deal-meta .src { font-weight: 700; color: var(--ink-2); }
+    .deal-meta .sep { opacity: .6; user-select: none; }
+    .deal-meta .price { font-family: var(--font-mono); font-weight: 500; color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 1px 7px; border-radius: 6px; }
+    .deal-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .deal-tags .ago { margin-left: auto; font-size: 12px; color: var(--muted); }
+    .badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .badge.ok      { background: var(--ok-soft); color: var(--ok); }
+    .badge.queue   { background: var(--warn-soft); color: var(--warn); }
+    .badge.skip    { background: color-mix(in srgb, var(--ink) 7%, var(--surface)); color: var(--muted); }
+    .badge.profile { background: var(--brand-soft); color: var(--brand-ink); }
+
+    .deal-skel { height: 72px; margin: 16px 22px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 0%, color-mix(in srgb, var(--ink) 10%, transparent) 50%, color-mix(in srgb, var(--ink) 5%, transparent) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+
+    .empty { text-align: center; padding: 56px 24px; color: var(--muted); }
+    .empty-art { width: 64px; height: 64px; margin: 0 auto 16px; color: var(--brand); animation: float 4s ease-in-out infinite; }
+    .empty h3 { font-size: 18px; color: var(--ink); margin-bottom: 6px; }
+    .empty p { font-size: 14px; max-width: 42ch; margin: 0 auto; }
+    .empty .btn-ghost { margin-top: 16px; }
+
+    .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .pager .btn-ghost { min-height: 38px; }
+    .foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+
+    /* Touch target floor on coarse pointers */
+    @media (pointer: coarse) {
+      .chip, .seg label, .btn-add-window, .btn-ghost, .btn-ghost.small, .status-pill { min-height: 44px; }
+      .quiet-del { width: 44px; height: 44px; }
+    }
+
+    /* Motion */
+    @keyframes view-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes ping { 0% { transform: scale(.6); opacity: .6; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+    @keyframes chip-pop { 0% { transform: scale(.9); } 55% { transform: scale(1.07); } 100% { transform: scale(1); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+    @keyframes nudge { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+    @keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,102,0,.5); } 50% { box-shadow: 0 0 0 6px rgba(255,102,0,0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    @keyframes float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+    @media (hover: none) {
+      .ticket:not([aria-pressed="true"]):hover { transform: none; border-color: var(--control-line); }
+      .ticket[aria-pressed="true"]:hover { transform: none; }
+    }
   </style>
 </head>
-<body class="min-h-screen font-sans text-zinc-900 dark:text-zinc-100 antialiased">
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-700/60 sticky top-0 z-20">
-    <div class="max-w-2xl mx-auto px-6 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#FF6600">
-          <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-          </svg>
+  <div class="app" id="app" data-view="settings">
+
+    <!-- Desktop rail -->
+    <aside class="rail" aria-label="Sidebar">
+      <a class="brand" href="#settings" aria-label="dealmaster home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.8l-7.6 7.6a2 2 0 0 1-2.8 0L3.6 14a2 2 0 0 1-.6-1.4z"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span class="brand-name">dealmaster<span class="brand-sub">deal alerts</span></span>
+      </a>
+
+      <nav class="rail-nav" aria-label="Sections">
+        <button type="button" class="nav-btn" id="tab-settings" aria-current="page" data-view-btn="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+          Settings
+        </button>
+        <button type="button" class="nav-btn" id="tab-deals" data-view-btn="deals">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.8l-7.6 7.6a2 2 0 0 1-2.8 0L3.6 14a2 2 0 0 1-.6-1.4z"/></svg>
+          Recent deals
+          <span class="count" id="deal-count">–</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="status-card">
+          <div class="status">
+            <span class="live" data-state="checking" data-live></span>
+            <div>
+              <p class="status-title" data-live-title>Connecting</p>
+              <p class="status-sub" data-live-sub>Checking the poll loop…</p>
+            </div>
+          </div>
+          <dl class="stats">
+            <div><dt>Seen, 24h</dt><dd data-stat-seen>–</dd></div>
+            <div><dt>Notified</dt><dd data-stat-notified>–</dd></div>
+          </dl>
         </div>
-        <span class="font-semibold text-[15px] tracking-tight">dealmaster</span>
-        <span class="text-zinc-300 dark:text-zinc-600 text-sm">&middot;</span>
-        <span class="text-sm text-zinc-500 dark:text-zinc-400">settings</span>
       </div>
-      <div class="hidden sm:flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-        <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-600 inline-block"></span>
-        <span id="status-text">Connecting&hellip;</span>
-      </div>
-      <div class="flex sm:hidden items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-        <span id="status-dot-sm" class="w-2 h-2 rounded-full bg-zinc-300 dark:bg-zinc-600 inline-block"></span>
-        <span id="status-text-sm">…</span>
-      </div>
-    </div>
-  </header>
+    </aside>
 
-  <div class="max-w-2xl mx-auto">
-    <nav class="tab-bar px-6">
-      <button class="tab-btn active" data-tab="settings">Settings</button>
-      <button class="tab-btn" data-tab="deals">Recent Deals <span id="deal-count" class="text-zinc-400 text-xs">(-)</span></button>
-    </nav>
+    <div class="shell">
+      <!-- Mobile top bar & collapsible status summary -->
+      <div class="topbar-wrap">
+        <header class="topbar">
+          <a class="brand" href="#settings" aria-label="dealmaster home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.8l-7.6 7.6a2 2 0 0 1-2.8 0L3.6 14a2 2 0 0 1-.6-1.4z"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span class="brand-name">dealmaster</span>
+          </a>
+          <button type="button" class="status-pill" id="mobile-status-btn" aria-expanded="false" aria-controls="mobile-status-panel">
+            <span class="live" data-state="checking" data-live></span>
+            <span data-live-short>Connecting</span>
+            <svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>
+          </button>
+        </header>
+        <div class="mobile-status-panel" id="mobile-status-panel" hidden>
+          <div class="status-card">
+            <div class="status">
+              <span class="live" data-state="checking" data-live></span>
+              <div>
+                <p class="status-title" data-live-title>Connecting</p>
+                <p class="status-sub" data-live-sub>Checking the poll loop…</p>
+              </div>
+            </div>
+            <dl class="stats">
+              <div><dt>Seen, 24h</dt><dd data-stat-seen>–</dd></div>
+              <div><dt>Notified</dt><dd data-stat-notified>–</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <main class="main" id="main">
+
+        <!-- ═══ Settings view ═══ -->
+        <section class="view active" id="view-settings" aria-labelledby="h-settings">
+          <div class="page-head">
+            <p class="eyebrow">Notifications</p>
+            <h1 id="h-settings">Settings</h1>
+            <p class="lede">Each profile picks the deals it wants and sends them to its own URLs. Changes apply on save, with no restart.</p>
+          </div>
+
+          <div id="banner-ok" class="banner ok" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+            <span id="banner-ok-text">Saved.</span>
+            <span class="meta" id="banner-time"></span>
+          </div>
+          <div id="banner-err" class="banner err" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            <span id="banner-err-text">Something went wrong.</span>
+            <button class="btn-ghost small" id="retry-settings" type="button" hidden>Try again</button>
+          </div>
+
+          <div class="settings">
+            <!-- Profiles -->
+            <aside class="card profiles" aria-labelledby="h-profiles">
+              <div class="card-head">
+                <div class="card-head-row">
+                  <div>
+                    <h2 id="h-profiles">Profiles</h2>
+                    <p class="hint">Deals go only to the profiles they match.</p>
+                  </div>
+                  <button type="button" class="btn-ghost small mobile-add-profile" id="mobile-add-profile">+ New</button>
+                </div>
+              </div>
+              <div class="ticket-row-wrap" id="ticket-row-wrap">
+                <div class="ticket-row" id="ticket-row" role="group" aria-label="Profiles"></div>
+              </div>
+            </aside>
+
+            <!-- Editor -->
+            <div class="editor">
+              <div class="card" id="profile-card">
+                <div class="card-head">
+                  <label class="label" for="profile-name">Profile name</label>
+                  <div class="name-row">
+                    <input id="profile-name" class="field grow" type="text" placeholder="Default" autocomplete="off" />
+                    <button id="profile-delete" class="btn-ghost danger" type="button">Delete</button>
+                  </div>
+                  <p class="hint" style="margin-top:6px">ID <code id="profile-id-display">default</code></p>
+                </div>
+
+                <!-- 01 Destinations -->
+                <div class="section">
+                  <div class="section-head"><span class="step">01</span><h3>Destinations</h3></div>
+                  <p class="hint">One Apprise URL per line. Discord, Slack, Telegram, email and 100+ more.
+                    <a href="https://github.com/caronc/apprise/wiki" target="_blank" rel="noopener">Apprise docs ↗</a></p>
+                  <div class="section-body">
+                    <label class="sr-only" for="apprise-urls">Destination Apprise URLs</label>
+                    <textarea id="apprise-urls" class="field mono" rows="3" spellcheck="false" placeholder="discord://WEBHOOK_ID/WEBHOOK_TOKEN&#10;slack://TokenA/TokenB/TokenC/Channel"></textarea>
+                    <div id="url-indicator" class="url-indicator"></div>
+                  </div>
+                </div>
+
+                <!-- 02 Filters -->
+                <div class="section">
+                  <div class="section-head"><span class="step">02</span><h3>Filters</h3></div>
+                  <p class="hint">Leave a filter empty to skip it.</p>
+                  <div class="section-body">
+                    <label class="label" for="categories-input">Categories</label>
+                    <div id="chips" class="chips">
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Computing">Computing</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Gaming">Gaming</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Consumer Electronics">Consumer Electronics</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Home &amp; Garden">Home &amp; Garden</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Food &amp; Drink">Food &amp; Drink</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Travel">Travel</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Mobile Phones">Mobile Phones</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Entertainment">Entertainment</button>
+                    </div>
+                    <input id="categories-input" class="field" type="text" placeholder="Or add your own, comma-separated" autocomplete="off" />
+
+                    <label class="label" for="keywords-input" style="margin-top:20px">Keywords <span style="font-weight:400">(title, description or store)</span></label>
+                    <div id="keyword-chips" class="chips">
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Free">Free</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Steam">Steam</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Epic Games">Epic Games</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="PlayStation">PlayStation</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Xbox">Xbox</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Nintendo">Nintendo</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Amazon">Amazon</button>
+                      <button type="button" class="chip" aria-pressed="false" data-chip="Cashback">Cashback</button>
+                    </div>
+                    <input id="keywords-input" class="field" type="text" placeholder="Or add your own, comma-separated" autocomplete="off" />
+
+                    <div style="margin-top:20px">
+                      <label class="label" for="min-votes">Minimum votes</label>
+                      <input id="min-votes" class="field" type="number" min="0" inputmode="numeric" style="max-width:160px" />
+                      <p class="hint">OzBargain only. Gaming sources always pass.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 03 Schedule -->
+                <div class="section">
+                  <div class="section-head"><span class="step">03</span><h3>Schedule</h3></div>
+                  <p class="hint">Realtime sends right away. Digest bundles deals into one message. Quiet holds deals until a quiet window ends.</p>
+                  <div class="section-body">
+                    <div class="seg" role="radiogroup" aria-label="Delivery mode">
+                      <label><input type="radio" name="schedule-mode" value="realtime" /> Realtime</label>
+                      <label><input type="radio" name="schedule-mode" value="digest" /> Digest</label>
+                      <label><input type="radio" name="schedule-mode" value="quiet" /> Quiet</label>
+                    </div>
+
+                    <div class="grid-2" id="schedule-grid" style="margin-top:18px">
+                      <div id="schedule-tz-wrap">
+                        <label class="label" for="schedule-tz">Timezone</label>
+                        <select id="schedule-tz" class="field"></select>
+                      </div>
+                      <div id="schedule-digest-wrap">
+                        <label class="label" for="schedule-digest-at">Digest time</label>
+                        <input id="schedule-digest-at" class="field" type="time" />
+                      </div>
+                    </div>
+
+                    <div id="schedule-quiet-wrap" style="margin-top:20px">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px">
+                        <span class="label" style="margin:0">Quiet windows</span>
+                        <button id="quiet-add" class="btn-add-window" type="button">+ Add window</button>
+                      </div>
+                      <div id="quiet-list" class="quiet-list"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Global -->
+              <div class="card">
+                <div class="card-head">
+                  <h2>Global</h2>
+                  <p class="hint">Apply to every profile.</p>
+                </div>
+                <div class="section" style="border-top:0; padding-top:18px">
+                  <div class="global-grid">
+                    <div>
+                      <label class="label" for="poll-interval">Poll interval (seconds, min 30)</label>
+                      <input id="poll-interval" class="field" type="number" min="30" inputmode="numeric" />
+                    </div>
+                    <div>
+                      <label class="label" for="max-seen">Seen-deal memory (max)</label>
+                      <input id="max-seen" class="field" type="number" min="1" inputmode="numeric" />
+                    </div>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="section-head"><h3>Gaming sources</h3></div>
+                  <div class="section-body" style="margin-top:6px">
+                    <div class="toggle-row">
+                      <div><div class="toggle-title">GamerPower</div><div class="toggle-sub">All giveaways</div></div>
+                      <label class="switch"><input type="checkbox" id="toggle-gamerpower" aria-label="GamerPower, all giveaways" /><span class="track"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div><div class="toggle-title">GamerPower · Games</div><div class="toggle-sub">Full free games only</div></div>
+                      <label class="switch"><input type="checkbox" id="toggle-gamerpower-games" aria-label="GamerPower Games, full free games" /><span class="track"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div><div class="toggle-title">GamerPower · Loot</div><div class="toggle-sub">DLC and bonus content</div></div>
+                      <label class="switch"><input type="checkbox" id="toggle-gamerpower-loot" aria-label="GamerPower Loot, DLC and bonus" /><span class="track"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div><div class="toggle-title">EpicBundle</div><div class="toggle-sub">Bundle promotions</div></div>
+                      <label class="switch"><input type="checkbox" id="toggle-epicbundle" aria-label="EpicBundle, bundle promotions" /><span class="track"></span></label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Save bar -->
+              <div class="savebar" id="savebar">
+                <div class="save-state" aria-live="polite">
+                  <span class="save-dot" aria-hidden="true"></span>
+                  <span id="save-state">All changes saved</span>
+                </div>
+                <button id="save-btn" class="btn-primary" type="button">
+                  <span class="spin" aria-hidden="true"></span>
+                  <span id="save-label">Save settings</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══ Deals view ═══ -->
+        <section class="view" id="view-deals" aria-labelledby="h-deals">
+          <div class="page-head row">
+            <div>
+              <p class="eyebrow">Last 24 hours</p>
+              <h1 id="h-deals">Recent deals</h1>
+            </div>
+            <div class="deals-actions">
+              <p class="hint" id="deals-meta"></p>
+              <button id="deals-refresh" class="btn-ghost small" type="button">Refresh</button>
+            </div>
+          </div>
+
+          <div class="card deals-card">
+            <div id="deals-list" role="list"></div>
+
+            <div id="deals-empty" class="empty" hidden>
+              <svg class="empty-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.8l-7.6 7.6a2 2 0 0 1-2.8 0L3.6 14a2 2 0 0 1-.6-1.4z"/><circle cx="8" cy="8" r="1.5"/></svg>
+              <h3>No deals in the last 24 hours yet</h3>
+              <p id="deals-empty-hint">New deals appear after the next check.</p>
+            </div>
+
+            <div id="deals-error" class="empty" hidden>
+              <h3>Couldn't load deals</h3>
+              <p>Check that dealmaster is still running, then try again.</p>
+              <button id="deals-retry" class="btn-ghost" type="button">Try again</button>
+            </div>
+
+            <div id="deals-pagination" class="pager" hidden>
+              <button id="prev-page" class="btn-ghost" type="button">← Previous</button>
+              <span id="page-info"></span>
+              <button id="next-page" class="btn-ghost" type="button">Next →</button>
+            </div>
+          </div>
+          <p class="foot">Refreshes when opened, or use Refresh above.</p>
+        </section>
+
+      </main>
+    </div>
   </div>
 
-  <main id="panel-settings" class="max-w-2xl mx-auto px-6 py-8 space-y-4">
-
-    <div id="banner-success" class="hidden items-center gap-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 rounded-xl px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
-      <svg class="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-      </svg>
-      Settings saved &amp; poll loop restarted
-      <span id="banner-time" class="ml-auto text-emerald-600 dark:text-emerald-500 text-xs whitespace-nowrap"></span>
-    </div>
-
-    <div id="banner-error" class="hidden items-center gap-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/70 rounded-xl px-4 py-3 text-sm text-red-800 dark:text-red-300">
-      <svg class="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-      </svg>
-      <span id="banner-error-msg">An error occurred.</span>
-    </div>
-
-    <!-- Profile picker -->
-    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl overflow-hidden shadow-sm">
-      <div class="px-5 pt-5 pb-3 border-b border-zinc-100 dark:border-zinc-700/60">
-        <h2 class="text-sm font-semibold">Filter Profiles</h2>
-        <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Each profile has its own filters, notification URLs &amp; schedule. Deals matching a profile go only to that profile's URLs.</p>
-      </div>
-      <div class="px-5 py-4">
-        <div id="profile-pills" class="flex flex-wrap gap-2"></div>
-      </div>
-    </div>
-
-    <!-- Profile detail -->
-    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl overflow-hidden shadow-sm">
-      <div class="px-5 pt-5 pb-4 border-b border-zinc-100 dark:border-zinc-700/60 flex items-center justify-between gap-3">
-        <div class="flex-1">
-          <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Profile name</label>
-          <input
-            id="profile-name"
-            type="text"
-            class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 transition-colors"
-            placeholder="Default"
-          />
-          <p id="profile-id-hint" class="text-xs text-zinc-400 dark:text-zinc-500 mt-1">id: <code id="profile-id-display">default</code></p>
-        </div>
-        <button id="profile-delete" class="text-xs text-red-500 hover:text-red-600 dark:text-red-400 px-3 py-2 mt-5 disabled:opacity-30 disabled:cursor-not-allowed">Delete</button>
-      </div>
-
-      <!-- URLs -->
-      <div class="px-5 py-4 border-b border-zinc-100 dark:border-zinc-700/60">
-        <div class="flex items-start justify-between gap-4 mb-2">
-          <div>
-            <h3 class="text-sm font-semibold">Notification URLs</h3>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">One Apprise URL per line.</p>
-          </div>
-          <a href="https://github.com/caronc/apprise/wiki" target="_blank" rel="noopener" class="text-xs text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 mt-0.5 shrink-0">Apprise docs &#8599;</a>
-        </div>
-        <textarea
-          id="apprise-urls"
-          rows="3"
-          class="w-full font-mono text-xs bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-3 resize-none placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
-          placeholder="discord://YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN&#10;slack://TokenA/TokenB/TokenC/Channel"
-        ></textarea>
-        <div id="url-indicator" class="flex items-center gap-2 mt-2 min-h-[1.25rem]"></div>
-      </div>
-
-      <!-- Categories -->
-      <div class="px-5 py-4 border-b border-zinc-100 dark:border-zinc-700/60">
-        <h3 class="text-sm font-semibold">Categories</h3>
-        <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 mb-3">Leave blank to receive all categories.</p>
-        <div id="chips" class="flex flex-wrap gap-1.5 mb-3">
-          <button type="button" data-chip="Computing"             class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Computing</button>
-          <button type="button" data-chip="Gaming"                class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Gaming</button>
-          <button type="button" data-chip="Consumer Electronics"  class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Consumer Electronics</button>
-          <button type="button" data-chip="Home &amp; Garden"     class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Home &amp; Garden</button>
-          <button type="button" data-chip="Food &amp; Drink"      class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Food &amp; Drink</button>
-          <button type="button" data-chip="Travel"                class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Travel</button>
-          <button type="button" data-chip="Mobile Phones"         class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Mobile Phones</button>
-          <button type="button" data-chip="Entertainment"         class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Entertainment</button>
-        </div>
-        <input
-          id="categories-input"
-          type="text"
-          class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
-          placeholder="Or type custom categories, comma-separated&hellip;"
-        />
-      </div>
-
-      <!-- Keywords -->
-      <div class="px-5 py-4 border-b border-zinc-100 dark:border-zinc-700/60">
-        <h3 class="text-sm font-semibold">Keyword filter</h3>
-        <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 mb-3">Match in title, description or store. Leave blank to skip.</p>
-        <div id="keyword-chips" class="flex flex-wrap gap-1.5 mb-3">
-          <button type="button" data-chip="Free"         class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Free</button>
-          <button type="button" data-chip="Steam"        class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Steam</button>
-          <button type="button" data-chip="Epic Games"   class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Epic Games</button>
-          <button type="button" data-chip="PlayStation"  class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">PlayStation</button>
-          <button type="button" data-chip="Xbox"         class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Xbox</button>
-          <button type="button" data-chip="Nintendo"     class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Nintendo</button>
-          <button type="button" data-chip="Amazon"       class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Amazon</button>
-          <button type="button" data-chip="Cashback"     class="text-xs font-medium px-3 py-1.5 rounded-full border transition-all cursor-pointer select-none">Cashback</button>
-        </div>
-        <input
-          id="keywords-input"
-          type="text"
-          class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
-          placeholder="Or type custom keywords, comma-separated&hellip;"
-        />
-      </div>
-
-      <!-- Min votes (per-profile) -->
-      <div class="px-5 py-4 border-b border-zinc-100 dark:border-zinc-700/60">
-        <h3 class="text-sm font-semibold">Minimum votes</h3>
-        <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 mb-2">OzBargain only — gaming sources always pass.</p>
-        <input
-          id="min-votes"
-          type="number" min="0"
-          class="w-32 text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 transition-colors"
-        />
-      </div>
-
-      <!-- Schedule -->
-      <div class="px-5 py-4">
-        <h3 class="text-sm font-semibold">Schedule</h3>
-        <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 mb-3">Realtime fires immediately. Digest batches into one message at the chosen time. Quiet pauses delivery; queued deals send when quiet ends.</p>
-
-        <div class="flex flex-wrap gap-3 mb-4">
-          <label class="text-xs flex items-center gap-1.5"><input type="radio" name="schedule-mode" value="realtime" /> Realtime</label>
-          <label class="text-xs flex items-center gap-1.5"><input type="radio" name="schedule-mode" value="digest" /> Digest</label>
-          <label class="text-xs flex items-center gap-1.5"><input type="radio" name="schedule-mode" value="quiet" /> Quiet</label>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-          <div>
-            <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Timezone</label>
-            <select id="schedule-tz" class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 transition-colors"></select>
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Digest at (local)</label>
-            <input id="schedule-digest-at" type="time" class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 transition-colors" />
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs text-zinc-500 dark:text-zinc-400">Quiet hours (no delivery, queued for later)</label>
-            <button id="quiet-add" type="button" class="text-xs text-orange-500 hover:text-orange-600">+ Add window</button>
-          </div>
-          <div id="quiet-list" class="space-y-2"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Global section -->
-    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl overflow-hidden shadow-sm">
-      <div class="px-5 pt-5 pb-4 border-b border-zinc-100 dark:border-zinc-700/60">
-        <h2 class="text-sm font-semibold">Global Settings</h2>
-        <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Apply across all profiles.</p>
-      </div>
-      <div class="px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Poll interval (seconds, min 30)</label>
-          <input id="poll-interval" type="number" min="30" class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 transition-colors" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Max seen deals (memory cap)</label>
-          <input id="max-seen" type="number" min="1" class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 transition-colors" />
-        </div>
-      </div>
-
-      <div class="px-5 py-2 divide-y divide-zinc-100 dark:divide-zinc-700/60 border-t border-zinc-100 dark:border-zinc-700/60">
-        <div class="flex items-center justify-between py-3">
-          <div>
-            <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">GamerPower <span class="text-xs font-normal text-zinc-400 dark:text-zinc-500 ml-1">all giveaways</span></div>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
-            <input type="checkbox" id="toggle-gamerpower" class="sr-only peer" />
-            <div class="w-9 h-5 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-orange-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
-          </label>
-        </div>
-        <div class="flex items-center justify-between py-3">
-          <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">GamerPower · Games <span class="text-xs font-normal text-zinc-400 dark:text-zinc-500 ml-1">full free games only</span></div>
-          <label class="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
-            <input type="checkbox" id="toggle-gamerpower-games" class="sr-only peer" />
-            <div class="w-9 h-5 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-orange-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
-          </label>
-        </div>
-        <div class="flex items-center justify-between py-3">
-          <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">GamerPower · Loot <span class="text-xs font-normal text-zinc-400 dark:text-zinc-500 ml-1">DLC &amp; bonus</span></div>
-          <label class="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
-            <input type="checkbox" id="toggle-gamerpower-loot" class="sr-only peer" />
-            <div class="w-9 h-5 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-orange-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
-          </label>
-        </div>
-        <div class="flex items-center justify-between py-3">
-          <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">EpicBundle <span class="text-xs font-normal text-zinc-400 dark:text-zinc-500 ml-1">bundle promos</span></div>
-          <label class="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
-            <input type="checkbox" id="toggle-epicbundle" class="sr-only peer" />
-            <div class="w-9 h-5 bg-zinc-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-orange-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <div class="flex items-center justify-between pt-1 pb-4">
-      <p class="text-xs text-zinc-400 dark:text-zinc-500">Changes take effect immediately — no restart needed.</p>
-      <button id="save-btn" class="save-btn text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-colors shadow-sm">Save settings</button>
-    </div>
-
-  </main>
-
-  <div id="panel-deals" class="max-w-2xl mx-auto px-6 py-6 hidden">
-    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl overflow-hidden shadow-sm">
-      <div id="deals-list"></div>
-      <div id="deals-pagination" style="display:none" class="flex items-center justify-between px-4 py-3 border-t border-zinc-100 dark:border-zinc-700/60">
-        <button id="prev-page" class="text-xs px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">&larr; Prev</button>
-        <span id="page-info" class="text-xs text-zinc-400 dark:text-zinc-500"></span>
-        <button id="next-page" class="text-xs px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Next &rarr;</button>
-      </div>
-      <div id="deals-empty" class="deals-empty hidden">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
-        </svg>
-        <p>No deals in the last 24 hours</p>
-        <p class="text-xs mt-1">Deals will appear here after the first poll cycle.</p>
-      </div>
-    </div>
-    <p class="text-xs text-zinc-300 dark:text-zinc-600 text-center mt-4">Showing deals from the last 24 hours</p>
-  </div>
-
-  <div id="panel-settings-footer" class="max-w-2xl mx-auto px-6 pb-8">
-    <p class="text-xs text-zinc-300 dark:text-zinc-600 text-center">dealmaster &middot; settings</p>
-  </div>
+  <!-- Mobile dock -->
+  <nav class="dock" aria-label="Sections (mobile)">
+    <span class="dock-ind" aria-hidden="true"></span>
+    <button type="button" class="dock-btn" id="dock-settings" aria-current="page" data-view-btn="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      <span class="dock-label">Settings</span>
+    </button>
+    <button type="button" class="dock-btn" id="dock-deals" data-view-btn="deals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.8l-7.6 7.6a2 2 0 0 1-2.8 0L3.6 14a2 2 0 0 1-.6-1.4z"/></svg>
+      <span class="dock-label">Recent deals <span class="dock-badge" id="dock-deal-count" hidden></span></span>
+    </button>
+  </nav>
 
   <script>
-    var state = { profiles: [], activeProfileId: null, global: {} };
+    // ── State & element refs ─────────────────────────────────────────────
+    var state = { profiles: [], activeProfileId: null, pollSeconds: 120, baseline: '', deleteArmed: false, deals: [], page: 1 };
+    var PAGE_LIMIT = 20;
 
-    var profilePillsEl = document.getElementById('profile-pills');
-    var profileNameEl  = document.getElementById('profile-name');
-    var profileIdDisp  = document.getElementById('profile-id-display');
-    var profileDelBtn  = document.getElementById('profile-delete');
-    var chipsEl        = document.getElementById('chips');
-    var catInput       = document.getElementById('categories-input');
-    var kwChipsEl      = document.getElementById('keyword-chips');
-    var kwInput        = document.getElementById('keywords-input');
-    var appriseEl      = document.getElementById('apprise-urls');
-    var minVotesEl     = document.getElementById('min-votes');
-    var pollEl         = document.getElementById('poll-interval');
-    var maxSeenEl      = document.getElementById('max-seen');
-    var schedTzEl      = document.getElementById('schedule-tz');
-    var schedDigestEl  = document.getElementById('schedule-digest-at');
-    var quietListEl    = document.getElementById('quiet-list');
-    var quietAddBtn    = document.getElementById('quiet-add');
-    var toggleGP       = document.getElementById('toggle-gamerpower');
-    var toggleGPGames  = document.getElementById('toggle-gamerpower-games');
-    var toggleGPLoot   = document.getElementById('toggle-gamerpower-loot');
-    var toggleEB       = document.getElementById('toggle-epicbundle');
-    var saveBtn        = document.getElementById('save-btn');
-    var urlIndicator   = document.getElementById('url-indicator');
-    var bannerOk       = document.getElementById('banner-success');
-    var bannerErr      = document.getElementById('banner-error');
-    var bannerErrMsg   = document.getElementById('banner-error-msg');
-    var bannerTime     = document.getElementById('banner-time');
-    var statusDot      = document.getElementById('status-dot');
-    var statusText     = document.getElementById('status-text');
-    var statusDotSm    = document.getElementById('status-dot-sm');
-    var statusTextSm   = document.getElementById('status-text-sm');
+    function $(id) { return document.getElementById(id); }
+    var app = $('app');
+    var ticketRow = $('ticket-row');
+    var ticketRowWrap = $('ticket-row-wrap');
+    var mobileAddBtn = $('mobile-add-profile');
+    var profileNameEl = $('profile-name');
+    var profileIdDisp = $('profile-id-display');
+    var profileDelBtn = $('profile-delete');
+    var chipsEl = $('chips');
+    var catInput = $('categories-input');
+    var kwChipsEl = $('keyword-chips');
+    var kwInput = $('keywords-input');
+    var appriseEl = $('apprise-urls');
+    var minVotesEl = $('min-votes');
+    var pollEl = $('poll-interval');
+    var maxSeenEl = $('max-seen');
+    var schedGridEl = $('schedule-grid');
+    var schedTzWrap = $('schedule-tz-wrap');
+    var schedDigestWrap = $('schedule-digest-wrap');
+    var schedQuietWrap = $('schedule-quiet-wrap');
+    var schedTzEl = $('schedule-tz');
+    var schedDigestEl = $('schedule-digest-at');
+    var quietListEl = $('quiet-list');
+    var quietAddBtn = $('quiet-add');
+    var toggles = {
+      gamerpower: $('toggle-gamerpower'),
+      gamerpowerGames: $('toggle-gamerpower-games'),
+      gamerpowerLoot: $('toggle-gamerpower-loot'),
+      epicbundle: $('toggle-epicbundle'),
+    };
+    var urlIndicator = $('url-indicator');
+    var saveBtn = $('save-btn');
+    var saveLabel = $('save-label');
+    var saveBar = $('savebar');
+    var saveState = $('save-state');
+    var bannerOk = $('banner-ok');
+    var bannerOkText = $('banner-ok-text');
+    var bannerTime = $('banner-time');
+    var bannerErr = $('banner-err');
+    var bannerErrText = $('banner-err-text');
+    var retrySettingsBtn = $('retry-settings');
+    var liveEls = document.querySelectorAll('[data-live]');
+    var liveTitleEls = document.querySelectorAll('[data-live-title]');
+    var liveSubEls = document.querySelectorAll('[data-live-sub]');
+    var liveShortEls = document.querySelectorAll('[data-live-short]');
+    var statSeenEls = document.querySelectorAll('[data-stat-seen]');
+    var statNotifiedEls = document.querySelectorAll('[data-stat-notified]');
+    var dealCount = $('deal-count');
+    var dockDealCount = $('dock-deal-count');
+    var mobileStatusBtn = $('mobile-status-btn');
+    var mobileStatusPanel = $('mobile-status-panel');
+    var dealsList = $('deals-list');
+    var dealsEmpty = $('deals-empty');
+    var dealsError = $('deals-error');
+    var dealsEmptyHint = $('deals-empty-hint');
+    var dealsMeta = $('deals-meta');
+    var dealsRefreshBtn = $('deals-refresh');
+    var dealsPagination = $('deals-pagination');
+    var prevPage = $('prev-page');
+    var nextPage = $('next-page');
+    var pageInfo = $('page-info');
 
-    // Populate timezone dropdown (Intl.supportedValuesOf omits UTC in V8/Chromium)
+    // ── Timezones (Intl.supportedValuesOf omits UTC in some engines) ─────
     function ensureTimezoneOption(tz) {
       if (!tz) return;
-      for (var i = 0; i < schedTzEl.options.length; i++) {
-        if (schedTzEl.options[i].value === tz) return;
-      }
+      for (var i = 0; i < schedTzEl.options.length; i++) if (schedTzEl.options[i].value === tz) return;
       var o = document.createElement('option');
       o.value = tz; o.textContent = tz;
       schedTzEl.insertBefore(o, schedTzEl.firstChild);
     }
-    (function() {
-      var zones = (Intl.supportedValuesOf && Intl.supportedValuesOf('timeZone')) || ['UTC','Australia/Sydney','America/New_York','Europe/London','Asia/Tokyo'];
+    (function () {
+      var zones = (Intl.supportedValuesOf && Intl.supportedValuesOf('timeZone')) || ['UTC', 'Australia/Sydney', 'America/New_York', 'Europe/London', 'Asia/Tokyo'];
       if (zones.indexOf('UTC') === -1) zones = ['UTC'].concat(zones);
       var frag = document.createDocumentFragment();
-      zones.forEach(function(z) {
-        var o = document.createElement('option');
-        o.value = z; o.textContent = z;
-        frag.appendChild(o);
-      });
+      zones.forEach(function (z) { var o = document.createElement('option'); o.value = z; o.textContent = z; frag.appendChild(o); });
       schedTzEl.appendChild(frag);
     })();
 
+    // ── Helpers ──────────────────────────────────────────────────────────
     function activeProfile() {
-      return state.profiles.find(function(p) { return p.id === state.activeProfileId; });
+      return state.profiles.find(function (p) { return p.id === state.activeProfileId; });
     }
-
     function slugify(s) {
-      return String(s || '').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32) || 'profile';
+      return String(s || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'profile';
     }
-
     function uniqueId(base) {
       var id = slugify(base);
-      var taken = new Set(state.profiles.map(function(p) { return p.id; }));
+      var taken = new Set(state.profiles.map(function (p) { return p.id; }));
       if (!taken.has(id)) return id;
       var i = 2;
       while (taken.has(id + '-' + i)) i++;
       return id + '-' + i;
     }
+    function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+    function modeLabel(s) {
+      if (!s || s.mode === 'realtime') return 'Realtime';
+      if (s.mode === 'digest') return 'Digest · ' + (s.digestAt || '08:00');
+      return 'Quiet · ' + plural((s.quietHours || []).length, 'window');
+    }
+    function agoText(ms) {
+      var sec = Math.max(0, Math.round(ms / 1000));
+      if (sec < 60) return sec + 's';
+      var min = Math.round(sec / 60);
+      if (min < 60) return min + ' min';
+      return Math.round(min / 60) + ' h';
+    }
 
-    // ── Profile pills ─────────────────────────────────────────────────────
-    function renderPills() {
-      profilePillsEl.innerHTML = '';
-      state.profiles.forEach(function(p) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'profile-pill' + (p.id === state.activeProfileId ? ' active' : '');
-        btn.textContent = p.name || p.id;
-        btn.addEventListener('click', function() {
-          flushFormToProfile();
-          state.activeProfileId = p.id;
-          renderPills();
-          renderActiveProfile();
-        });
-        profilePillsEl.appendChild(btn);
+    // ── Profile tickets (in-place updates preserve keyboard focus) ───────
+    function updateTicketScrollCue() {
+      if (!ticketRow || !ticketRowWrap) return;
+      var atEnd = ticketRow.scrollWidth - ticketRow.clientWidth - ticketRow.scrollLeft <= 6;
+      ticketRowWrap.dataset.scrolledEnd = atEnd ? 'true' : 'false';
+    }
+    ticketRow.addEventListener('scroll', updateTicketScrollCue, { passive: true });
+    window.addEventListener('resize', updateTicketScrollCue, { passive: true });
+
+    function updateTicketButton(btn, p) {
+      btn.setAttribute('aria-pressed', p.id === state.activeProfileId ? 'true' : 'false');
+      var name = btn.querySelector('.ticket-name');
+      var meta = btn.querySelector('.ticket-meta');
+      var tag = btn.querySelector('.ticket-tag');
+      if (name) name.textContent = p.name || p.id;
+      if (meta) meta.textContent = plural((p.appriseUrls || []).length, 'destination') + ' · ' + plural((p.categories || []).length + (p.keywords || []).length, 'filter');
+      if (tag) tag.textContent = modeLabel(p.schedule);
+    }
+
+    function createTicketButton(p) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ticket';
+      btn.dataset.profileId = p.id;
+
+      var name = document.createElement('span');
+      name.className = 'ticket-name';
+      var meta = document.createElement('span');
+      meta.className = 'ticket-meta';
+      var tag = document.createElement('span');
+      tag.className = 'ticket-tag';
+
+      btn.appendChild(name);
+      btn.appendChild(meta);
+      btn.appendChild(tag);
+      updateTicketButton(btn, p);
+
+      btn.addEventListener('click', function () {
+        if (state.activeProfileId === p.id) return;
+        flushFormToProfile();
+        state.activeProfileId = p.id;
+        state.deleteArmed = false;
+        renderTickets();
+        renderActiveProfile();
       });
+      return btn;
+    }
+
+    function renderTickets() {
+      var existing = Array.from(ticketRow.querySelectorAll('.ticket[data-profile-id]'));
+      var sameOrder = existing.length === state.profiles.length && existing.every(function (el, i) {
+        return el.dataset.profileId === state.profiles[i].id;
+      });
+      if (sameOrder) {
+        state.profiles.forEach(function (p, i) { updateTicketButton(existing[i], p); });
+        updateTicketScrollCue();
+        return;
+      }
+
+      var focusWasInTickets = ticketRow.contains(document.activeElement);
+      ticketRow.innerHTML = '';
+      state.profiles.forEach(function (p) {
+        ticketRow.appendChild(createTicketButton(p));
+      });
+
       var add = document.createElement('button');
       add.type = 'button';
-      add.className = 'profile-add';
-      add.textContent = '+ Add profile';
+      add.className = 'ticket add';
+      add.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New profile</span>';
       add.addEventListener('click', addProfile);
-      profilePillsEl.appendChild(add);
+      ticketRow.appendChild(add);
+
+      if (focusWasInTickets) {
+        var activeBtn = ticketRow.querySelector('.ticket[aria-pressed="true"]');
+        if (activeBtn) activeBtn.focus();
+      }
+      requestAnimationFrame(updateTicketScrollCue);
+    }
+
+    function scrollActiveTicketIntoView() {
+      var active = ticketRow.querySelector('.ticket[aria-pressed="true"]');
+      if (!active) return;
+      if (ticketRow.scrollWidth > ticketRow.clientWidth) {
+        var targetLeft = active.offsetLeft - (ticketRow.clientWidth - active.offsetWidth) / 2;
+        ticketRow.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+        setTimeout(updateTicketScrollCue, 350);
+      } else {
+        active.scrollIntoView({ block: 'nearest' });
+      }
     }
 
     function addProfile() {
       flushFormToProfile();
       var id = uniqueId('profile');
-      var newP = {
-        id: id,
-        name: 'New profile',
-        appriseUrls: [],
-        categories: [],
-        keywords: [],
-        minVotes: 0,
-        schedule: { timezone: schedTzEl.value || 'UTC', mode: 'realtime', quietHours: [], digestAt: '08:00' }
-      };
-      state.profiles.push(newP);
+      state.profiles.push({
+        id: id, name: 'New profile', appriseUrls: [], categories: [], keywords: [], minVotes: 0,
+        schedule: { timezone: schedTzEl.value || 'UTC', mode: 'realtime', quietHours: [], digestAt: '08:00' },
+      });
       state.activeProfileId = id;
-      renderPills();
+      renderTickets();
       renderActiveProfile();
+      refreshDirty();
+      scrollActiveTicketIntoView();
+      profileNameEl.focus({ preventScroll: true });
+      profileNameEl.select();
+    }
+    mobileAddBtn.addEventListener('click', addProfile);
+
+    // ── Active profile form ──────────────────────────────────────────────
+    function syncScheduleFields() {
+      var modeEl = document.querySelector('input[name="schedule-mode"]:checked');
+      var mode = modeEl ? modeEl.value : 'realtime';
+      schedGridEl.hidden = mode === 'realtime';
+      schedTzWrap.hidden = mode === 'realtime';
+      schedDigestWrap.hidden = mode !== 'digest';
+      schedQuietWrap.hidden = mode !== 'quiet';
     }
 
-    // ── Active profile form ───────────────────────────────────────────────
+    document.querySelectorAll('input[name="schedule-mode"]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        syncScheduleFields();
+        flushFormToProfile();
+        renderTickets();
+      });
+    });
+    schedDigestEl.addEventListener('change', function () {
+      flushFormToProfile();
+      renderTickets();
+    });
+
     function renderActiveProfile() {
       var p = activeProfile();
       if (!p) return;
       profileNameEl.value = p.name || '';
       profileIdDisp.textContent = p.id;
-      appriseEl.value   = (p.appriseUrls || []).join('\n');
-      catInput.value    = (p.categories  || []).join(', ');
-      kwInput.value     = (p.keywords    || []).join(', ');
-      minVotesEl.value  = p.minVotes != null ? p.minVotes : 0;
+      appriseEl.value = (p.appriseUrls || []).join('\n');
+      catInput.value = (p.categories || []).join(', ');
+      kwInput.value = (p.keywords || []).join(', ');
+      minVotesEl.value = p.minVotes != null ? p.minVotes : 0;
       var sch = p.schedule || { mode: 'realtime', timezone: 'UTC', quietHours: [], digestAt: '08:00' };
-      var radios = document.querySelectorAll('input[name="schedule-mode"]');
-      radios.forEach(function(r) { r.checked = (r.value === (sch.mode || 'realtime')); });
+      document.querySelectorAll('input[name="schedule-mode"]').forEach(function (r) {
+        r.checked = r.value === (sch.mode || 'realtime');
+      });
       var tz = sch.timezone || 'UTC';
       ensureTimezoneOption(tz);
       schedTzEl.value = tz;
       schedDigestEl.value = sch.digestAt || '08:00';
       renderQuietHours(sch.quietHours || []);
+      syncScheduleFields();
       profileDelBtn.disabled = state.profiles.length <= 1;
+      resetDeleteButton();
       renderChips();
       renderKeywordChips();
       updateUrlIndicator();
@@ -515,13 +1210,13 @@
     function flushFormToProfile() {
       var p = activeProfile();
       if (!p) return;
-      p.name        = profileNameEl.value.trim() || p.id;
-      p.appriseUrls = appriseEl.value.split('\n').map(function(u) { return u.trim(); }).filter(Boolean);
-      p.categories  = catInput.value.split(',').map(function(v) { return v.trim(); }).filter(Boolean);
-      p.keywords    = kwInput.value.split(',').map(function(v) { return v.trim(); }).filter(Boolean);
-      p.minVotes    = parseInt(minVotesEl.value, 10) || 0;
+      p.name = profileNameEl.value.trim() || p.id;
+      p.appriseUrls = appriseEl.value.split('\n').map(function (u) { return u.trim(); }).filter(Boolean);
+      p.categories = catInput.value.split(',').map(function (v) { return v.trim(); }).filter(Boolean);
+      p.keywords = kwInput.value.split(',').map(function (v) { return v.trim(); }).filter(Boolean);
+      p.minVotes = parseInt(minVotesEl.value, 10) || 0;
       var modeEl = document.querySelector('input[name="schedule-mode"]:checked');
-      var quietHours = Array.from(quietListEl.querySelectorAll('.quiet-row')).map(function(row) {
+      var quietHours = Array.from(quietListEl.querySelectorAll('.quiet-row')).map(function (row) {
         var inputs = row.querySelectorAll('input[type="time"]');
         return { from: inputs[0].value || '00:00', to: inputs[1].value || '00:00' };
       });
@@ -535,282 +1230,449 @@
 
     function renderQuietHours(list) {
       quietListEl.innerHTML = '';
-      list.forEach(function(w) { addQuietRow(w.from, w.to); });
+      if (list.length === 0) {
+        var empty = document.createElement('p');
+        empty.className = 'quiet-empty';
+        empty.textContent = 'No quiet windows. Deals send at any hour.';
+        quietListEl.appendChild(empty);
+        return;
+      }
+      list.forEach(function (w) { addQuietRow(w.from, w.to); });
     }
-
     function addQuietRow(from, to) {
+      var empty = quietListEl.querySelector('.quiet-empty');
+      if (empty) empty.remove();
       var row = document.createElement('div');
       row.className = 'quiet-row';
-      var cls = 'text-sm bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2';
+
+      var fromWrap = document.createElement('label');
+      fromWrap.className = 'quiet-field';
+      var fromLbl = document.createElement('span');
+      fromLbl.className = 'quiet-lbl';
+      fromLbl.textContent = 'From';
       var fromEl = document.createElement('input');
-      fromEl.type = 'time'; fromEl.className = cls; fromEl.value = from || '22:00';
+      fromEl.type = 'time'; fromEl.className = 'field'; fromEl.value = from || '22:00';
+      fromWrap.appendChild(fromLbl);
+      fromWrap.appendChild(fromEl);
+
+      var toWrap = document.createElement('label');
+      toWrap.className = 'quiet-field';
+      var toLbl = document.createElement('span');
+      toLbl.className = 'quiet-lbl';
+      toLbl.textContent = 'To';
       var toEl = document.createElement('input');
-      toEl.type = 'time'; toEl.className = cls; toEl.value = to || '07:00';
-      var delBtn = document.createElement('button');
-      delBtn.type = 'button'; delBtn.className = 'text-xs text-red-500 hover:text-red-600 px-2'; delBtn.textContent = '×';
-      delBtn.addEventListener('click', function() { row.remove(); });
-      row.appendChild(fromEl);
-      row.appendChild(toEl);
-      row.appendChild(delBtn);
+      toEl.type = 'time'; toEl.className = 'field'; toEl.value = to || '07:00';
+      toWrap.appendChild(toLbl);
+      toWrap.appendChild(toEl);
+
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'quiet-del'; del.textContent = '×'; del.setAttribute('aria-label', 'Remove quiet window');
+      del.addEventListener('click', function () {
+        row.remove();
+        if (!quietListEl.querySelector('.quiet-row')) renderQuietHours([]);
+        flushFormToProfile();
+        renderTickets();
+        refreshDirty();
+      });
+      row.appendChild(fromWrap); row.appendChild(toWrap); row.appendChild(del);
       quietListEl.appendChild(row);
     }
-    quietAddBtn.addEventListener('click', function() { addQuietRow('22:00', '07:00'); });
-
-    profileDelBtn.addEventListener('click', function() {
-      if (state.profiles.length <= 1) return;
-      if (!confirm('Delete profile "' + (activeProfile().name || activeProfile().id) + '"?')) return;
-      state.profiles = state.profiles.filter(function(p) { return p.id !== state.activeProfileId; });
-      state.activeProfileId = state.profiles[0].id;
-      renderPills();
-      renderActiveProfile();
+    quietAddBtn.addEventListener('click', function () {
+      addQuietRow('22:00', '07:00');
+      flushFormToProfile();
+      renderTickets();
+      refreshDirty();
+      var last = quietListEl.querySelector('.quiet-row:last-child input');
+      if (last) last.focus();
     });
 
-    profileNameEl.addEventListener('input', function() {
+    // Two-step delete: first press arms, second press removes the profile.
+    function resetDeleteButton() {
+      state.deleteArmed = false;
+      profileDelBtn.classList.remove('armed');
+      profileDelBtn.textContent = 'Delete';
+    }
+    profileDelBtn.addEventListener('click', function () {
+      if (state.profiles.length <= 1) return;
+      if (!state.deleteArmed) {
+        state.deleteArmed = true;
+        profileDelBtn.classList.add('armed');
+        profileDelBtn.textContent = 'Confirm delete';
+        clearTimeout(profileDelBtn._t);
+        profileDelBtn._t = setTimeout(resetDeleteButton, 3500);
+        return;
+      }
+      clearTimeout(profileDelBtn._t);
+      state.profiles = state.profiles.filter(function (p) { return p.id !== state.activeProfileId; });
+      state.activeProfileId = state.profiles[0].id;
+      renderTickets();
+      renderActiveProfile();
+      refreshDirty();
+    });
+
+    profileNameEl.addEventListener('input', function () {
       var p = activeProfile();
       if (!p) return;
       p.name = profileNameEl.value;
-      // Update pill text live
-      renderPills();
+      renderTickets();
     });
 
-    // ── Chips ──────────────────────────────────────────────────────────────
-    function getSelected() {
-      return new Set(catInput.value.split(',').map(function(v){ return v.trim().toLowerCase(); }).filter(Boolean));
+    // ── Chips ────────────────────────────────────────────────────────────
+    function popChip(chip) {
+      chip.classList.remove('pop');
+      void chip.offsetWidth;
+      chip.classList.add('pop');
+      chip.addEventListener('animationend', function () { chip.classList.remove('pop'); }, { once: true });
     }
-    function renderChips() {
-      var selected = getSelected();
-      chipsEl.querySelectorAll('[data-chip]').forEach(function(chip) {
-        chip.dataset.active = selected.has(chip.dataset.chip.toLowerCase()) ? 'true' : 'false';
+    function bindChips(container, input, render) {
+      container.addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-chip]');
+        if (!chip) return;
+        var label = chip.dataset.chip;
+        var values = input.value.split(',').map(function (v) { return v.trim(); }).filter(Boolean);
+        var idx = values.findIndex(function (v) { return v.toLowerCase() === label.toLowerCase(); });
+        if (idx === -1) values.push(label); else values.splice(idx, 1);
+        input.value = values.join(', ');
+        render();
+        popChip(chip);
+        flushFormToProfile();
+        renderTickets();
+        refreshDirty();
+      });
+      input.addEventListener('input', function () {
+        render();
+        flushFormToProfile();
+        renderTickets();
       });
     }
-    chipsEl.addEventListener('click', function(e) {
-      var chip = e.target.closest('[data-chip]');
-      if (!chip) return;
-      var label  = chip.dataset.chip;
-      var values = catInput.value.split(',').map(function(v){ return v.trim(); }).filter(Boolean);
-      var idx    = values.findIndex(function(v){ return v.toLowerCase() === label.toLowerCase(); });
-      if (idx === -1) values.push(label); else values.splice(idx, 1);
-      catInput.value = values.join(', ');
-      renderChips();
-    });
-    catInput.addEventListener('input', renderChips);
-
-    function getSelectedKeywords() {
-      return new Set(kwInput.value.split(',').map(function(v){ return v.trim().toLowerCase(); }).filter(Boolean));
-    }
-    function renderKeywordChips() {
-      var selected = getSelectedKeywords();
-      kwChipsEl.querySelectorAll('[data-chip]').forEach(function(chip) {
-        chip.dataset.active = selected.has(chip.dataset.chip.toLowerCase()) ? 'true' : 'false';
+    function renderChipSet(container, input) {
+      var selected = new Set(input.value.split(',').map(function (v) { return v.trim().toLowerCase(); }).filter(Boolean));
+      container.querySelectorAll('[data-chip]').forEach(function (chip) {
+        chip.setAttribute('aria-pressed', selected.has(chip.dataset.chip.toLowerCase()) ? 'true' : 'false');
       });
     }
-    kwChipsEl.addEventListener('click', function(e) {
-      var chip = e.target.closest('[data-chip]');
-      if (!chip) return;
-      var label  = chip.dataset.chip;
-      var values = kwInput.value.split(',').map(function(v){ return v.trim(); }).filter(Boolean);
-      var idx    = values.findIndex(function(v){ return v.toLowerCase() === label.toLowerCase(); });
-      if (idx === -1) values.push(label); else values.splice(idx, 1);
-      kwInput.value = values.join(', ');
-      renderKeywordChips();
-    });
-    kwInput.addEventListener('input', renderKeywordChips);
+    function renderChips() { renderChipSet(chipsEl, catInput); }
+    function renderKeywordChips() { renderChipSet(kwChipsEl, kwInput); }
+    bindChips(chipsEl, catInput, renderChips);
+    bindChips(kwChipsEl, kwInput, renderKeywordChips);
 
+    // ── Destination indicator ────────────────────────────────────────────
     function updateUrlIndicator() {
-      var lines = appriseEl.value.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
-      if (lines.length === 0) { urlIndicator.innerHTML = ''; return; }
-      var types = [];
-      var hasDiscord  = lines.some(function(l){ return l.toLowerCase().startsWith('discord://'); });
-      var hasSlack    = lines.some(function(l){ return l.toLowerCase().startsWith('slack://'); });
-      var hasTelegram = lines.some(function(l){ return l.toLowerCase().startsWith('tgram://'); });
-      var hasEmail    = lines.some(function(l){ var ll = l.toLowerCase(); return ll.startsWith('mailto:') || ll.startsWith('mailtos:'); });
-      if (hasDiscord)  types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>Discord</span>');
-      if (hasSlack)    types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>Slack</span>');
-      if (hasTelegram) types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span>Telegram</span>');
-      if (hasEmail)    types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Email</span>');
-      var other = lines.filter(function(l){
+      var lines = appriseEl.value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+      urlIndicator.innerHTML = '';
+      if (lines.length === 0) return;
+      var kinds = [
+        { test: 'discord://', label: 'Discord', color: '#818CF8' },
+        { test: 'slack://', label: 'Slack', color: '#4ADE80' },
+        { test: 'tgram://', label: 'Telegram', color: '#38BDF8' },
+      ];
+      var other = 0;
+      var counts = {};
+      lines.forEach(function (l) {
         var ll = l.toLowerCase();
-        return !ll.startsWith('discord://') && !ll.startsWith('slack://') && !ll.startsWith('tgram://') && !ll.startsWith('mailto:') && !ll.startsWith('mailtos:');
-      }).length;
-      if (other > 0) types.push('<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zinc-400 inline-block"></span>' + other + ' other</span>');
-      urlIndicator.innerHTML = '<span class="flex flex-wrap gap-3 text-xs text-zinc-400 dark:text-zinc-500">' + types.join('') + '</span>';
+        var hit = kinds.find(function (k) { return ll.indexOf(k.test) === 0; });
+        if (hit) counts[hit.label] = (counts[hit.label] || 0) + 1;
+        else if (ll.indexOf('mailto:') === 0 || ll.indexOf('mailtos:') === 0) counts.Email = (counts.Email || 0) + 1;
+        else other++;
+      });
+      var order = kinds.map(function (k) { return { label: k.label, color: k.color }; }).concat([{ label: 'Email', color: '#FBBF24' }]);
+      order.forEach(function (k) {
+        if (!counts[k.label]) return;
+        var s = document.createElement('span');
+        s.innerHTML = '<i style="background:' + k.color + '"></i>';
+        s.appendChild(document.createTextNode(k.label + (counts[k.label] > 1 ? ' ×' + counts[k.label] : '')));
+        urlIndicator.appendChild(s);
+      });
+      if (other) {
+        var o = document.createElement('span');
+        o.innerHTML = '<i style="background:var(--muted)"></i>';
+        o.appendChild(document.createTextNode(plural(other, 'other service')));
+        urlIndicator.appendChild(o);
+      }
     }
-    appriseEl.addEventListener('input', updateUrlIndicator);
+    appriseEl.addEventListener('input', function () {
+      updateUrlIndicator();
+      flushFormToProfile();
+      renderTickets();
+    });
 
-    function setStatus(running, intervalSeconds) {
-      var dot   = running ? 'bg-emerald-400' : 'bg-zinc-300 dark:bg-zinc-600';
-      var label = running ? 'Running · polling every ' + intervalSeconds + 's' : 'Stopped';
-      var sm    = running ? 'Running' : 'Stopped';
-      statusDot.className    = 'w-1.5 h-1.5 rounded-full inline-block ' + dot;
-      statusDotSm.className  = 'w-2 h-2 rounded-full inline-block ' + dot;
-      statusText.textContent = label;
-      statusTextSm.textContent = sm;
+    // ── Dirty tracking & save bar ────────────────────────────────────────
+    function gamingSnapshot() {
+      return { gamerpower: toggles.gamerpower.checked, gamerpowerGames: toggles.gamerpowerGames.checked, gamerpowerLoot: toggles.gamerpowerLoot.checked, epicbundle: toggles.epicbundle.checked };
     }
+    function currentSnapshot() {
+      flushFormToProfile();
+      return JSON.stringify({ profiles: state.profiles, poll: pollEl.value, seen: maxSeenEl.value, gaming: gamingSnapshot() });
+    }
+    function refreshDirty() {
+      var dirty = currentSnapshot() !== state.baseline;
+      saveBar.classList.remove('error');
+      saveBar.classList.toggle('dirty', dirty);
+      saveState.textContent = dirty ? 'Unsaved changes' : 'All changes saved';
+    }
+    function markClean() {
+      state.baseline = currentSnapshot();
+      refreshDirty();
+    }
+    $('view-settings').addEventListener('input', refreshDirty);
+    $('view-settings').addEventListener('change', refreshDirty);
 
-    function showSuccess(savedAt) {
-      var t = savedAt ? new Date(savedAt).toLocaleTimeString() : '';
-      bannerTime.textContent = t ? 'Saved · ' + t : '';
-      bannerOk.classList.remove('hidden'); bannerOk.classList.add('flex');
-      bannerErr.classList.add('hidden');   bannerErr.classList.remove('flex');
-    }
-    function showError(msg) {
-      bannerErrMsg.textContent = msg || 'An error occurred.';
-      bannerErr.classList.remove('hidden'); bannerErr.classList.add('flex');
-      bannerOk.classList.add('hidden');     bannerOk.classList.remove('flex');
-    }
+    // ── Banners & save button ────────────────────────────────────────────
     function hideBanners() {
-      bannerOk.classList.add('hidden');  bannerOk.classList.remove('flex');
-      bannerErr.classList.add('hidden'); bannerErr.classList.remove('flex');
+      bannerOk.classList.remove('show');
+      bannerErr.classList.remove('show');
+      saveBar.classList.remove('error');
+    }
+    function showSuccess(savedAt) {
+      bannerOkText.textContent = 'Saved. Polling has restarted with your new settings.';
+      bannerTime.textContent = savedAt ? new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      bannerOk.classList.add('show');
+    }
+    function showError(msg, showRetry) {
+      bannerErrText.textContent = msg || 'Something went wrong. Try again.';
+      retrySettingsBtn.hidden = !showRetry;
+      bannerErr.classList.add('show');
+    }
+    function showSaveError(msg) {
+      saveBar.classList.add('error');
+      saveState.textContent = msg || 'Could not save.';
+      shakeSave();
+    }
+    function setSaving(on) {
+      saveBtn.disabled = on;
+      saveBtn.classList.toggle('loading', on);
+      saveBar.classList.toggle('loading', on);
+      saveLabel.textContent = on ? 'Saving…' : 'Save settings';
+    }
+    function flashSaved() {
+      saveBtn.classList.add('done');
+      saveBar.classList.add('saved-flash');
+      saveLabel.textContent = 'Saved';
+      clearTimeout(saveBtn._t);
+      saveBtn._t = setTimeout(function () {
+        saveBtn.classList.remove('done');
+        saveBar.classList.remove('saved-flash');
+        saveLabel.textContent = 'Save settings';
+      }, 1800);
+    }
+    function shakeSave() {
+      saveBar.classList.remove('shake');
+      void saveBar.offsetWidth;
+      saveBar.classList.add('shake');
     }
 
+    function validate() {
+      for (var i = 0; i < state.profiles.length; i++) {
+        var p = state.profiles[i];
+        if (p.appriseUrls.length === 0) {
+          state.activeProfileId = p.id;
+          renderTickets();
+          renderActiveProfile();
+          scrollActiveTicketIntoView();
+          return { msg: 'Add at least one destination URL to “' + p.name + '”.', el: appriseEl };
+        }
+      }
+      var interval = parseInt(pollEl.value, 10);
+      if (isNaN(interval) || interval < 30) { return { msg: 'Poll interval must be at least 30 seconds.', el: pollEl }; }
+      var maxSeen = parseInt(maxSeenEl.value, 10);
+      if (isNaN(maxSeen) || maxSeen < 1) { return { msg: 'Seen-deal memory must be at least 1.', el: maxSeenEl }; }
+      return null;
+    }
+
+    function buildPayload() {
+      return {
+        profiles: state.profiles,
+        pollIntervalSeconds: parseInt(pollEl.value, 10),
+        maxSeenDeals: parseInt(maxSeenEl.value, 10),
+        gamingSources: {
+          gamerpower: toggles.gamerpower.checked,
+          gamerpowerGames: toggles.gamerpowerGames.checked,
+          gamerpowerLoot: toggles.gamerpowerLoot.checked,
+          epicbundle: toggles.epicbundle.checked,
+        },
+      };
+    }
+
+    saveBtn.addEventListener('click', function () {
+      hideBanners();
+      flushFormToProfile();
+      var problem = validate();
+      if (problem) {
+        showError(problem.msg, false);
+        showSaveError(problem.msg);
+        if (problem.el) {
+          problem.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          problem.el.focus({ preventScroll: true });
+        }
+        return;
+      }
+
+      var payload = buildPayload();
+      setSaving(true);
+      fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+        })
+        .then(function (result) {
+          if (result.ok) {
+            state.pollSeconds = payload.pollIntervalSeconds;
+            markClean();
+            showSuccess(result.data.savedAt);
+            flashSaved();
+            updateHealth();
+          } else {
+            var errMsg = result.data.error || ('Could not save (HTTP ' + result.status + ').');
+            showError(errMsg, false);
+            showSaveError(errMsg);
+            bannerErr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        })
+        .catch(function () {
+          var netMsg = 'Could not reach dealmaster. Check the connection, then save again.';
+          showError(netMsg, false);
+          showSaveError(netMsg);
+          bannerErr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        })
+        .finally(function () { setSaving(false); });
+    });
+
+    // ── Live status & mobile status sheet ────────────────────────────────
+    function closeMobileStatus(restoreFocus) {
+      if (mobileStatusPanel.hidden) return;
+      mobileStatusPanel.hidden = true;
+      mobileStatusBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) mobileStatusBtn.focus();
+    }
+    mobileStatusBtn.addEventListener('click', function () {
+      var open = mobileStatusPanel.hidden;
+      mobileStatusPanel.hidden = !open;
+      mobileStatusBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !mobileStatusPanel.hidden) closeMobileStatus(true);
+    });
+    document.addEventListener('click', function (e) {
+      if (!mobileStatusPanel.hidden && !mobileStatusPanel.contains(e.target) && !mobileStatusBtn.contains(e.target)) {
+        closeMobileStatus(false);
+      }
+    });
+
+    function setHealth(kind, title, sub) {
+      liveEls.forEach(function (el) { el.dataset.state = kind; });
+      liveTitleEls.forEach(function (el) { el.textContent = title; });
+      liveSubEls.forEach(function (el) { el.textContent = sub || ''; });
+      liveShortEls.forEach(function (el) { el.textContent = title; });
+    }
+    function updateHealth() {
+      fetch('/health', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (typeof j.lastPollMsAgo !== 'number') throw new Error('unexpected');
+          if (j.pollIntervalMs) state.pollSeconds = Math.round(j.pollIntervalMs / 1000);
+          if (j.healthy) {
+            setHealth('live', 'Polling', 'Every ' + state.pollSeconds + 's · last check ' + agoText(j.lastPollMsAgo) + ' ago');
+          } else {
+            setHealth('stalled', 'Stalled', 'No check for ' + agoText(j.lastPollMsAgo) + '. See the container logs.');
+          }
+        })
+        .catch(function () {
+          setHealth('offline', 'Offline', 'Can’t reach dealmaster right now.');
+        });
+    }
+
+    function updateCounts() {
+      fetch('/api/deals/count', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function (d) {
+          if (typeof d.count !== 'number') return;
+          dealCount.textContent = d.count;
+          dockDealCount.textContent = d.count;
+          dockDealCount.hidden = false;
+          statSeenEls.forEach(function (el) { el.textContent = d.count; });
+          statNotifiedEls.forEach(function (el) { el.textContent = d.notified; });
+        })
+        .catch(function () {
+          dealCount.textContent = '–';
+          dockDealCount.hidden = true;
+          statSeenEls.forEach(function (el) { el.textContent = '–'; });
+          statNotifiedEls.forEach(function (el) { el.textContent = '–'; });
+        });
+    }
+
+    // ── Settings load ────────────────────────────────────────────────────
     function populateForm(data) {
-      state.profiles = (data.profiles || []).map(function(p) {
+      state.profiles = (data.profiles || []).map(function (p) {
         return {
-          id:          p.id,
-          name:        p.name || p.id,
-          appriseUrls: p.appriseUrls || [],
-          categories:  p.categories  || [],
-          keywords:    p.keywords    || [],
-          minVotes:    p.minVotes != null ? p.minVotes : 0,
-          schedule:    p.schedule || { timezone: 'UTC', mode: 'realtime', quietHours: [], digestAt: '08:00' },
+          id: p.id, name: p.name || p.id,
+          appriseUrls: p.appriseUrls || [], categories: p.categories || [], keywords: p.keywords || [],
+          minVotes: p.minVotes != null ? p.minVotes : 0,
+          schedule: p.schedule || { timezone: 'UTC', mode: 'realtime', quietHours: [], digestAt: '08:00' },
         };
       });
       if (state.profiles.length === 0) {
         state.profiles.push({
-          id: 'default', name: 'Default', appriseUrls: [], categories: [], keywords: [],
-          minVotes: 0, schedule: { timezone: 'UTC', mode: 'realtime', quietHours: [], digestAt: '08:00' },
+          id: 'default', name: 'Default', appriseUrls: [], categories: [], keywords: [], minVotes: 0,
+          schedule: { timezone: 'UTC', mode: 'realtime', quietHours: [], digestAt: '08:00' },
         });
       }
       state.activeProfileId = state.profiles[0].id;
-      pollEl.value      = data.pollIntervalSeconds != null ? data.pollIntervalSeconds : 120;
-      maxSeenEl.value   = data.maxSeenDeals != null ? data.maxSeenDeals : 500;
+      state.pollSeconds = data.pollIntervalSeconds != null ? data.pollIntervalSeconds : 120;
+      pollEl.value = state.pollSeconds;
+      maxSeenEl.value = data.maxSeenDeals != null ? data.maxSeenDeals : 500;
       var gs = data.gamingSources || {};
-      toggleGP.checked       = Boolean(gs.gamerpower);
-      toggleGPGames.checked  = Boolean(gs.gamerpowerGames);
-      toggleGPLoot.checked   = Boolean(gs.gamerpowerLoot);
-      toggleEB.checked       = Boolean(gs.epicbundle);
-      renderPills();
+      toggles.gamerpower.checked = Boolean(gs.gamerpower);
+      toggles.gamerpowerGames.checked = Boolean(gs.gamerpowerGames);
+      toggles.gamerpowerLoot.checked = Boolean(gs.gamerpowerLoot);
+      toggles.epicbundle.checked = Boolean(gs.epicbundle);
+      renderTickets();
       renderActiveProfile();
-      setStatus(true, data.pollIntervalSeconds || 120);
-      if (data.savedAt && !data.fromEnv) {
-        bannerTime.textContent = 'Last saved · ' + new Date(data.savedAt).toLocaleString();
-        bannerOk.classList.remove('hidden'); bannerOk.classList.add('flex');
-      }
+      markClean();
     }
 
-    fetch('/api/settings')
-      .then(function(r){
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(populateForm)
-      .catch(function(){ setStatus(false, 0); showError('Could not load settings from server.'); });
-
-    saveBtn.addEventListener('click', function() {
+    function loadSettings() {
       hideBanners();
-      flushFormToProfile();
-
-      // Local validation: every profile needs ≥1 URL.
-      for (var i = 0; i < state.profiles.length; i++) {
-        if (state.profiles[i].appriseUrls.length === 0) {
-          showError('Profile "' + state.profiles[i].name + '" needs at least one notification URL.');
-          state.activeProfileId = state.profiles[i].id;
-          renderActiveProfile();
-          renderPills();
-          appriseEl.focus();
-          return;
-        }
-      }
-      var interval = parseInt(pollEl.value, 10);
-      if (isNaN(interval) || interval < 30) {
-        showError('Poll interval must be 30 seconds or more.');
-        pollEl.focus();
-        return;
-      }
-      var maxSeen = parseInt(maxSeenEl.value, 10);
-      if (isNaN(maxSeen) || maxSeen < 1) {
-        showError('Max seen deals must be 1 or more.');
-        maxSeenEl.focus();
-        return;
-      }
-
-      var payload = {
-        profiles:            state.profiles,
-        pollIntervalSeconds: interval,
-        maxSeenDeals:        maxSeen,
-        gamingSources: {
-          gamerpower:      toggleGP.checked,
-          gamerpowerGames: toggleGPGames.checked,
-          gamerpowerLoot:  toggleGPLoot.checked,
-          epicbundle:      toggleEB.checked,
-        },
-      };
-
-      saveBtn.disabled = true;
-      saveBtn.textContent = 'Saving…';
-
-      fetch('/api/settings', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
-      })
-        .then(function(r){
-          return r.json().catch(function(){ return {}; }).then(function(d){ return { ok: r.ok, status: r.status, data: d }; });
-        })
-        .then(function(result) {
-          if (result.ok) {
-            showSuccess(result.data.savedAt);
-            setStatus(true, payload.pollIntervalSeconds);
-          } else {
-            showError(result.data.error || ('Save failed (HTTP ' + result.status + ').'));
-          }
-        })
-        .catch(function(){ showError('Network error — could not reach server.'); })
-        .finally(function() {
-          saveBtn.disabled    = false;
-          saveBtn.textContent = 'Save settings';
+      fetch('/api/settings', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(populateForm)
+        .catch(function () {
+          showError('Could not load your settings. Check that dealmaster is running, then try again.', true);
         });
+    }
+    retrySettingsBtn.addEventListener('click', loadSettings);
+
+    // ── Views ────────────────────────────────────────────────────────────
+    function setView(name) {
+      closeMobileStatus(false);
+      app.dataset.view = name;
+      document.querySelectorAll('[data-view-btn]').forEach(function (b) {
+        if (b.dataset.viewBtn === name) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      $('view-settings').classList.toggle('active', name === 'settings');
+      $('view-deals').classList.toggle('active', name === 'deals');
+      if (name === 'deals') loadDeals();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('[data-view-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setView(btn.dataset.viewBtn); });
     });
-
-    // ── Tab switching ──────────────────────────────────────────────────────
-    var tabBtns        = document.querySelectorAll('[data-tab]');
-    var panelSettings  = document.getElementById('panel-settings');
-    var panelDeals     = document.getElementById('panel-deals');
-    var panelFooter    = document.getElementById('panel-settings-footer');
-    var dealCount      = document.getElementById('deal-count');
-    var dealsList      = document.getElementById('deals-list');
-    var dealsEmpty     = document.getElementById('deals-empty');
-    var dealsPagination = document.getElementById('deals-pagination');
-    var prevPage       = document.getElementById('prev-page');
-    var nextPage       = document.getElementById('next-page');
-    var pageInfo       = document.getElementById('page-info');
-    var PAGE_LIMIT     = 20;
-    var currentPage    = 1;
-    var cachedDeals    = [];
-
-    tabBtns.forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var tab = this.dataset.tab;
-        tabBtns.forEach(function(b) { b.classList.remove('active'); });
-        this.classList.add('active');
-        if (tab === 'settings') {
-          panelSettings.classList.remove('hidden');
-          panelDeals.classList.add('hidden');
-          panelFooter.classList.remove('hidden');
-        } else {
-          panelSettings.classList.add('hidden');
-          panelDeals.classList.remove('hidden');
-          panelFooter.classList.add('hidden');
-          loadDeals();
-        }
+    document.querySelectorAll('.brand').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        setView('settings');
       });
     });
 
+    // ── Deal rendering (pure helpers; the test suite extracts these) ─────
     function timeAgo(iso) {
       var then = new Date(iso).getTime();
       if (isNaN(then)) return '—';
       var diff = Date.now() - then;
-      var sec  = Math.floor(diff / 1000);
+      var sec = Math.floor(diff / 1000);
       if (sec < 60) return 'just now';
       var min = Math.floor(sec / 60);
       if (min < 60) return min + ' min ago';
@@ -831,10 +1693,10 @@
     function sourceName(source) {
       var map = {
         ozbargain: 'OzBargain', gamerpower: 'GamerPower',
-        'gamerpower-games': 'GamerPower·Games', 'gamerpower-loot': 'GamerPower·Loot',
+        'gamerpower-games': 'GamerPower · Games', 'gamerpower-loot': 'GamerPower · Loot',
         epicbundle: 'EpicBundle',
       };
-      return map[source] || source || 'Unknown';
+      return Object.prototype.hasOwnProperty.call(map, source) ? map[source] : (source || 'Unknown');
     }
 
     function escapeHtml(s) {
@@ -848,111 +1710,112 @@
       return /^https?:\/\//i.test(s) ? s : '';
     }
 
-    function buildDealHtml(d) {
-      var dot   = SOURCE_COLORS[d.source] || '#a1a1aa';
+    function buildDealHtml(d, index, profileNames) {
+      var color = Object.prototype.hasOwnProperty.call(SOURCE_COLORS, d.source) ? SOURCE_COLORS[d.source] : '#a1a1aa';
       var badge;
       if (d.wasNotified) {
-        badge = '<span class="filter-badge ok">Notified</span>';
+        badge = '<span class="badge ok">Notified</span>';
       } else if (d.wasQueued) {
-        badge = '<span class="filter-badge queue">Queued for digest</span>';
+        badge = '<span class="badge queue">Queued for digest</span>';
       } else {
-        badge = '<span class="filter-badge skip">Skipped' + (d.filterReason ? ': ' + escapeHtml(d.filterReason) : '') + '</span>';
+        badge = '<span class="badge skip">Skipped' + (d.filterReason ? ': ' + escapeHtml(d.filterReason) : '') + '</span>';
       }
       var profileBadges = '';
       if (Array.isArray(d.profiles) && d.profiles.length > 0) {
-        profileBadges = d.profiles.map(function(pid) {
-          return '<span class="filter-badge profile">' + escapeHtml(pid) + '</span>';
+        profileBadges = d.profiles.map(function (pid) {
+          var label = (profileNames && Object.prototype.hasOwnProperty.call(profileNames, pid)) ? profileNames[pid] : pid;
+          return '<span class="badge profile">' + escapeHtml(label) + '</span>';
         }).join('');
       }
       var title = d.title || 'Untitled';
-      var link  = safeUrl(d.link);
+      var link = safeUrl(d.link);
       var titleHtml = link
         ? '<a class="deal-title" href="' + escapeAttr(link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>'
         : '<span class="deal-title">' + escapeHtml(title) + '</span>';
-      var meta = [];
-      if (d.price) meta.push(escapeHtml(d.price));
-      if (d.store) meta.push(escapeHtml(d.store));
-      if (d.votes != null) meta.push('+' + escapeHtml(d.votes) + ' votes');
-      return '<div class="deal-card">' +
-        titleHtml +
-        '<div class="deal-meta">' +
-          '<span class="source-dot" style="background:' + dot + '"></span>' +
-          '<span>' + escapeHtml(sourceName(d.source)) + '</span>' +
-          (d.category ? '<span>' + escapeHtml(d.category) + '</span>' : '') +
-          (meta.length ? '<span>' + meta.join(' · ') + '</span>' : '') +
-          profileBadges +
-          badge +
-          '<span>' + escapeHtml(timeAgo(d.fetchedAt)) + '</span>' +
+      var srcLabel = sourceName(d.source);
+      var srcNorm = String(srcLabel).trim().toLowerCase();
+      var meta = ['<span class="src">' + escapeHtml(srcLabel) + '</span>'];
+      var catNorm = d.category ? String(d.category).trim().toLowerCase() : '';
+      if (d.category && catNorm !== srcNorm) meta.push('<span>' + escapeHtml(d.category) + '</span>');
+      if (d.price) meta.push('<span class="price">' + escapeHtml(d.price) + '</span>');
+      var storeNorm = d.store ? String(d.store).trim().toLowerCase() : '';
+      if (d.store && storeNorm !== srcNorm && storeNorm !== catNorm) meta.push('<span>' + escapeHtml(d.store) + '</span>');
+      if (d.votes != null) meta.push('<span>+' + escapeHtml(d.votes) + ' votes</span>');
+      return '<article class="deal" role="listitem" style="--src:' + color + ';--i:' + (index || 0) + '">' +
+        '<span class="deal-bar" aria-hidden="true"></span>' +
+        '<div class="deal-body">' +
+          titleHtml +
+          '<div class="deal-meta">' + meta.join('<span class="sep" aria-hidden="true">·</span>') + '</div>' +
+          '<div class="deal-tags">' + profileBadges + badge +
+            '<span class="ago">' + escapeHtml(timeAgo(d.fetchedAt)) + '</span>' +
+          '</div>' +
         '</div>' +
-      '</div>';
+      '</article>';
     }
 
     function renderPage() {
-      var deals = cachedDeals;
+      var deals = state.deals;
       if (!deals || deals.length === 0) {
         dealsList.innerHTML = '';
-        dealsEmpty.querySelector('p').textContent = 'No deals in the last 24 hours';
-        dealsEmpty.classList.remove('hidden');
-        dealsPagination.style.display = 'none';
+        dealsEmpty.hidden = false;
+        dealsPagination.hidden = true;
+        dealsMeta.textContent = '';
         return;
       }
-      dealsEmpty.classList.add('hidden');
+      dealsEmpty.hidden = true;
+      dealsError.hidden = true;
+      var profileNames = {};
+      state.profiles.forEach(function (p) { profileNames[p.id] = p.name || p.id; });
       var totalPages = Math.ceil(deals.length / PAGE_LIMIT);
-      var start = (currentPage - 1) * PAGE_LIMIT;
-      dealsList.innerHTML = deals.slice(start, start + PAGE_LIMIT).map(buildDealHtml).join('');
+      var start = (state.page - 1) * PAGE_LIMIT;
+      dealsList.innerHTML = deals.slice(start, start + PAGE_LIMIT).map(function (d, i) { return buildDealHtml(d, i, profileNames); }).join('');
+      dealsMeta.textContent = plural(deals.length, 'deal') + ' in 24 hours';
       if (totalPages > 1) {
-        dealsPagination.style.display = 'flex';
-        pageInfo.textContent = 'Page ' + currentPage + ' of ' + totalPages + ' · ' + deals.length + ' in 24h';
-        prevPage.disabled = currentPage <= 1;
-        nextPage.disabled = currentPage >= totalPages;
+        dealsPagination.hidden = false;
+        pageInfo.textContent = 'Page ' + state.page + ' of ' + totalPages;
+        prevPage.disabled = state.page <= 1;
+        nextPage.disabled = state.page >= totalPages;
       } else {
-        dealsPagination.style.display = 'none';
+        dealsPagination.hidden = true;
       }
     }
 
     function renderDeals(deals) {
-      cachedDeals = Array.isArray(deals) ? deals : [];
-      currentPage = 1;
-      dealCount.textContent = '(' + cachedDeals.length + ')';
+      state.deals = Array.isArray(deals) ? deals : [];
+      state.page = 1;
+      dealsEmptyHint.textContent = 'dealmaster checks every ' + state.pollSeconds + 's. New deals appear after the next check.';
       renderPage();
     }
 
-    function updateDealCount() {
-      fetch('/api/deals/count')
-        .then(function(r) {
-          if (!r.ok) return null;
-          return r.json();
-        })
-        .then(function(data) {
-          if (data && typeof data.count === 'number') dealCount.textContent = '(' + data.count + ')';
-        })
-        .catch(function() {});
-    }
-    updateDealCount();
-    setInterval(updateDealCount, 60000);
-
-    prevPage.addEventListener('click', function() {
-      if (currentPage > 1) { currentPage--; renderPage(); }
-    });
-    nextPage.addEventListener('click', function() {
-      if (currentPage < Math.ceil(cachedDeals.length / PAGE_LIMIT)) { currentPage++; renderPage(); }
-    });
-
     function loadDeals() {
-      fetch('/api/deals')
-        .then(function(r) {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-        })
-        .then(renderDeals)
-        .catch(function() {
+      dealsError.hidden = true;
+      dealsEmpty.hidden = true;
+      dealsPagination.hidden = true;
+      dealsMeta.textContent = '';
+      dealsList.innerHTML = '<div class="deal-skel" aria-hidden="true"></div><div class="deal-skel" aria-hidden="true"></div><div class="deal-skel" aria-hidden="true"></div>';
+      fetch('/api/deals', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (deals) { renderDeals(deals); updateCounts(); })
+        .catch(function () {
           dealsList.innerHTML = '';
-          dealsPagination.style.display = 'none';
-          dealsEmpty.classList.remove('hidden');
-          dealsEmpty.querySelector('p').textContent = 'Failed to load deals.';
-          dealCount.textContent = '(-)';
+          dealsError.hidden = false;
+          dealsMeta.textContent = '';
         });
     }
+    dealsRefreshBtn.addEventListener('click', loadDeals);
+    $('deals-retry').addEventListener('click', loadDeals);
+    prevPage.addEventListener('click', function () { if (state.page > 1) { state.page--; renderPage(); } });
+    nextPage.addEventListener('click', function () {
+      if (state.page < Math.ceil(state.deals.length / PAGE_LIMIT)) { state.page++; renderPage(); }
+    });
+
+    // ── Boot ─────────────────────────────────────────────────────────────
+    setHealth('checking', 'Connecting', 'Checking the poll loop…');
+    loadSettings();
+    updateHealth();
+    updateCounts();
+    setInterval(updateHealth, 30000);
+    setInterval(updateCounts, 60000);
   </script>
 
 </body>
