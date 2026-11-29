@@ -156,14 +156,14 @@ Quiet windows apply in every mode:
 
 ### Recent Deals tab
 
-The **Recent Deals** tab shows all deals fetched in the last 24 hours, including those that were filtered out. Each deal card displays:
+The **Recent Deals** tab shows all deals first fetched in the last 24 hours (regardless of when they were originally published), including those that were filtered out. Each deal card displays:
 
 - **Title** (linked to the deal page)
 - **Source** with colour-coded dot (orange for OzBargain, red for GamerPower, purple for EpicBundle)
 - **Price, store, votes, and category**
 - **Profile chips** — orange chips listing every profile that matched this deal (e.g. `[default] [gaming]`)
-- **Filter status** — green "Notified" badge, amber "Queued for digest" badge, or grey "Skipped" badge with the reason (e.g. "below min votes: 3 < 5", "category mismatch", "already seen", "cross-source duplicate")
-- **Relative timestamp** (e.g. "12 min ago", "2 hours ago")
+- **Filter status** — green "Notified" badge, amber "Queued for digest" badge, or grey "Skipped" badge with the reason (e.g. "below min votes: 3 < 5", "category mismatch", "already seen", "cross-source duplicate"). Notified and queued badges are kept across later polls instead of reverting to "already seen", and a successful retry clears an earlier "notification failed" status
+- **Relative timestamp** — based on when Dealmaster first fetched the deal (e.g. "12 min ago", "2 hours ago")
 
 This is useful for seeing which profiles caught which deals and tuning your filters without checking multiple notification channels.
 
@@ -405,7 +405,7 @@ Open `http://localhost:8080`, scroll to the **Gaming Sources** card, and toggle 
 
 On startup, Dealmaster fetches all enabled sources in parallel and seeds their current items as seen — the same way it handles OzBargain. At most one startup notification is sent (see [Startup Behaviour](#startup-behaviour)) to avoid flooding your channel.
 
-The same seeding happens when a source returns deals for the first time later on — for example if it was unreachable at startup, or you enable it in the web UI — so its existing giveaways are never sent as a burst.
+The same seeding happens when a source returns deals for the first time later on — for example if it was unreachable at startup, or you enable (or disable and re-enable) it in the web UI — so its existing giveaways are never sent as a burst.
 
 ---
 
@@ -438,7 +438,7 @@ Five files are stored in `$DATA_DIR` (default `/data`), persisted via the named 
 
 All files are written atomically (temp file + rename), so a crash or full disk mid-write leaves the previous version intact.
 
-The seen-deal store is capped at `MAX_SEEN_DEALS` entries (default: `500`). When the cap is reached, the entries seen least recently are trimmed first — deals still in a feed keep being refreshed, so they aren't evicted. With a 2-minute poll interval and typical OzBargain posting volume this is more than enough to prevent duplicates indefinitely. If you enable all gaming sources, consider raising it (e.g. `1000`), since GamerPower alone can list 100+ live giveaways.
+The seen-deal store is capped at `MAX_SEEN_DEALS` entries (default: `500`). When the cap is reached, the entries seen least recently are trimmed first — deals still in a feed keep being refreshed, so they aren't evicted. If the enabled feeds ever return more live deals than `MAX_SEEN_DEALS`, Dealmaster temporarily keeps all of them (and logs a warning once) so live deals are not re-sent. With a 2-minute poll interval and typical OzBargain posting volume this is more than enough to prevent duplicates indefinitely. If you enable all gaming sources, consider raising it (e.g. `1000`), since GamerPower alone can list 100+ live giveaways.
 
 Three layers of deduplication run on every poll cycle, both against earlier polls and within the current one:
 
@@ -509,7 +509,7 @@ Set `LOG_LEVEL` to control verbosity:
 |---|---|
 | `debug` | Everything (currently the same as `info`) |
 | `info` | Startup banner, poll loop, notifications sent, digest flushes, source seeding, settings saves |
-| `warn` | Transient errors, fetch retries, rate limits, digest queue overflow |
+| `warn` | Transient errors, fetch retries, rate limits, digest queue overflow, seen-store cap exceeded by live feed |
 | `error` | Failed fetches and notifications, giving up on a retry, unreadable settings |
 
 The default is `info`.
