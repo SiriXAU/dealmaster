@@ -84,10 +84,14 @@ function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let settled = false;
     req.on('data', chunk => {
+      if (settled) return;
       size += chunk.length;
       if (size > MAX_BODY) {
-        req.destroy();
+        settled = true;
+        chunks.length = 0;
+        req.pause();
         const e = new Error('Payload too large');
         e.status = 413;
         reject(e);
@@ -95,8 +99,16 @@ function readBody(req) {
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', err => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -240,7 +252,13 @@ export function startWebServer({
         try {
           raw = await readBody(req);
         } catch (e) {
-          jsonResponse(res, e.status === 413 ? 413 : 400, { error: e.message });
+          const isTooLarge = e.status === 413;
+          jsonResponse(
+            res,
+            isTooLarge ? 413 : 400,
+            { error: e.message },
+            isTooLarge ? { Connection: 'close' } : {},
+          );
           return;
         }
 

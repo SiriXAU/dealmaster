@@ -353,10 +353,11 @@ async function runOnceUnlocked(config) {
 
   // Step 2: per-profile filter; collect realtime sends and digest enqueues.
   for (const profile of profiles) {
-    const matches = dedupeBatch(filterForProfile(candidates, profile));
+    const passed = filterForProfile(candidates, profile);
+    for (const deal of passed) filteredAny.add(deal.id);
+    const matches = dedupeBatch(passed);
     const mode = currentMode(profile, now);
     for (const deal of matches) {
-      filteredAny.add(deal.id);
       if (seenIdsBefore.has(deal.id)) continue;
       const seenH = hashesBefore.get(contentHash(deal));
       if (seenH && (now - seenH) < DEDUP_WINDOW_MS) continue;
