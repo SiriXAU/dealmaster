@@ -235,10 +235,18 @@ describe('health file', () => {
     await assert.rejects(() => fs.stat(process.env.HEALTH_FILE), { code: 'ENOENT' });
   });
 
-  it('does not fail the poll if the file cannot be written', async () => {
+  it('does not fail the poll and logs a warning if the file cannot be written', async () => {
     process.env.HEALTH_FILE = path.join(dataDir, 'missing-dir', 'health');
     feed = [deal()];
-    assert.strictEqual(await runOnce(config()), 1);
+    const warns = [];
+    const origWarn = console.warn;
+    console.warn = (...args) => warns.push(args.join(' '));
+    try {
+      assert.strictEqual(await runOnce(config()), 1);
+    } finally {
+      console.warn = origWarn;
+    }
+    assert.ok(warns.some(m => m.includes('Could not update health file')));
   });
 });
 
@@ -317,6 +325,38 @@ describe('deal log', () => {
     const [entry] = await loadDealLog(dataDir);
     assert.ok(entry, 'deal missing from log');
     assert.ok(Date.parse(entry.fetchedAt) >= before - 1000);
+  });
+
+  it('logs same-poll content and cross-source duplicates as duplicates instead of filtered', async () => {
+    feed = [
+      deal({ id: 'ozb-1', title: 'Free Game X', link: 'https://example.com/x', price: 'Free' }),
+      deal({ id: 'ozb-2', title: 'Free Game X', link: 'https://example.com/x', price: 'Free' }),
+      deal({ id: 'gamerpower:9', title: 'FREE GAME X!', link: 'https://gamerpower.com/x', price: 'Free', source: 'gamerpower' }),
+    ];
+    assert.strictEqual(await runOnce(config()), 1);
+    const byId = new Map((await loadDealLog(dataDir)).map(e => [e.id, e]));
+    assert.strictEqual(byId.get('ozb-1').wasNotified, true);
+    assert.strictEqual(byId.get('ozb-1').filterReason, null);
+    assert.strictEqual(byId.get('ozb-2').filterReason, 'content duplicate');
+    assert.strictEqual(byId.get('gamerpower:9').filterReason, 'cross-source duplicate');
+  });
+
+  it('logs a cross-source copy as notified when another profile rejects the OzBargain copy', async () => {
+    const cfg = config();
+    cfg.profiles = [
+      { ...cfg.profiles[0], id: 'all', minVotes: 0 },
+      { ...cfg.profiles[0], id: 'high', minVotes: 50 },
+    ];
+    feed = [
+      deal({ id: 'ozb-9', title: 'Free Game Y', link: 'https://example.com/y', price: 'Free', votes: 1 }),
+      deal({ id: 'gamerpower:9', title: 'Free Game Y', link: 'https://gamerpower.com/y', price: 'Free', votes: 0, source: 'gamerpower' }),
+    ];
+    assert.strictEqual(await runOnce(cfg), 2);
+    const byId = new Map((await loadDealLog(dataDir)).map(e => [e.id, e]));
+    assert.strictEqual(byId.get('ozb-9').wasNotified, true);
+    assert.deepStrictEqual(byId.get('ozb-9').profiles, ['all']);
+    assert.strictEqual(byId.get('gamerpower:9').wasNotified, true);
+    assert.deepStrictEqual(byId.get('gamerpower:9').profiles, ['high']);
   });
 });
 
