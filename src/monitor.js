@@ -546,3 +546,8 @@ export function __resetState({ seededSources = [] } = {}) {
 export function __digestTimerIds() {
   return [..._digestTimers.keys()];
 }
+
+/** Waits for any in-flight poll or digest flush holding the lock to finish. */
+export function __waitForIdle() {
+  return _lock;
+}

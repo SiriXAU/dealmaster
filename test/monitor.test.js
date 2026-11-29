@@ -4,7 +4,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 import { runOnce, dedupeBatch, nextFlushTarget, MAX_SEND_ATTEMPTS, __setTestDeps, __resetState,
-  startMonitor, startPollLoop, stopPollLoop, __digestTimerIds } from '../src/monitor.js';
+  startMonitor, startPollLoop, stopPollLoop, __digestTimerIds, __waitForIdle } from '../src/monitor.js';
 import { loadDealLog } from '../src/dealLog.js';
 
 function deal(overrides = {}) {
@@ -49,6 +49,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  stopPollLoop();
+  await __waitForIdle();
   delete process.env.HEALTH_FILE;
   __resetState();
   __setTestDeps(null);
@@ -370,17 +372,31 @@ describe('settings saved mid-poll', () => {
 
   it('keeps settings saved during startup seeding', async () => {
     const startCfg = { ...config(), pollIntervalMs: 60_000, startupNotification: false };
-    const savedCfg = { ...config(), pollIntervalMs: 5, startupNotification: false };
+    const savedCfg = { ...config(), pollIntervalMs: 15, startupNotification: false };
     const seen = [];
     const g = gate();
-    __setTestDeps({ fetchAllDeals: async (c) => { seen.push(c); if (seen.length === 1) await g.promise; return []; }, sendDealNotification: async () => ({ ok: true }), sendDigest: async () => ({ ok: true }), sleep: async () => {} });
+    const polled = gate();
+    __setTestDeps({
+      fetchAllDeals: async (c) => {
+        seen.push(c);
+        if (seen.length === 1) await g.promise;
+        else { stopPollLoop(); polled.open(); }
+        return [];
+      },
+      sendDealNotification: async () => ({ ok: true }),
+      sendDigest: async () => ({ ok: true }),
+      sleep: async () => {},
+    });
     const starting = startMonitor(startCfg);
     await tick();
     startPollLoop(savedCfg);                   // saved from the web UI mid-startup
     g.open();
     await starting;
-    await tick(50);
+    let timer;
+    await Promise.race([polled.promise, new Promise(r => { timer = setTimeout(r, 200); })]);
+    clearTimeout(timer);
     stopPollLoop();
+    await __waitForIdle();
     assert.ok(seen.slice(1).includes(savedCfg), 'poll loop lost the saved settings');
   });
 });
