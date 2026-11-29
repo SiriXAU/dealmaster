@@ -23,7 +23,7 @@ Dealmaster monitors deal feeds and sends notifications via [Apprise](https://git
 - **Cross-source deduplication** — the same deal posted to OzBargain and GamerPower in the same 24h window only notifies once, via a normalised title + price fuzzy hash. Duplicates are removed after each profile's filters run, so a copy a profile rejects never hides one it accepts
 - Sends notifications via Apprise to any supported service (Discord, Slack, Telegram, email, and more)
 - Discord URLs receive **rich embeds** — coloured card with source-specific branding, price, store, category, and relevant metadata. Digest deliveries fold up to 10 queued deals into a single embed
-- **Web settings UI** — change any setting live at `http://localhost:8080`, dark mode and mobile-friendly. Profile pill picker, per-profile schedule editor with quiet-hours rows, and profile-match chips on the Recent Deals tab
+- **Web settings UI** — self-contained HTML/CSS/JS settings UI at `http://localhost:8080` (no Tailwind CDN script) with automatic light/dark mode, live `/health` polling status and 24h counts, desktop sidebar rail and mobile navigation dock, notched profile tickets, conditional per-profile schedule editor, dirty-tracking save bar, and profile-match chips with manual refresh on the Recent Deals tab
 - **Input validation** — settings POST endpoint validates all fields and returns structured error responses
 - Category, keyword, and minimum-vote filtering to reduce noise (gaming sources bypass the vote threshold)
 - **Content-based deduplication** — prevents re-notification when a deal is reposted with a different ID (hashes title + link + price)
@@ -102,24 +102,24 @@ On first start, Dealmaster sends a notification for the most recent deal matchin
 
 ## Web Settings Interface
 
-Dealmaster includes a built-in settings UI served on port 8080 inside the container. Open it in any browser — it works on desktop and mobile, and supports dark mode automatically.
+Dealmaster includes a built-in, self-contained HTML/CSS/JS settings UI served on port 8080 inside the container (no external CSS/JS framework CDN). Open it in any browser — it adapts to desktop (sticky sidebar rail with live `/health` polling status and 24h counts) and mobile (sticky top bar with expandable status sheet and sliding bottom navigation dock), and follows your system light/dark theme automatically.
 
-A static mock-up of the settings page is in [`preview.html`](preview.html) — open it in a browser to see the layout without running the app.
+An earlier static mock-up of the settings page is in [`preview.html`](preview.html) — open it in a browser to see a static layout without running the app.
 
 ### What you can configure
 
-The settings page is split into a **profile picker** at the top, a **per-profile detail card**, and a **global section** at the bottom.
+The settings view pairs a **Profiles** ticket list (sticky column on desktop, horizontal carousel with `+ New` on mobile) with a **per-profile editor card**, a **Global** settings card below, and a **Save** bar that stays pinned whenever there are unsaved changes.
 
 **Per-profile settings** (each profile has its own copies):
 
 | Setting | Description |
 |---|---|
-| **Profile name** | Human-readable label (the slug `id` is auto-derived and shown beneath) |
-| **Notification URLs** | Apprise URLs that receive deals matching this profile, one per line. Saved URLs are shown masked (`discord://••••abcd`); leave a masked line as-is to keep it, or replace it in full to change it |
+| **Profile name** | Human-readable label (the slug `id` is auto-derived and shown beneath), with two-step `Delete` → `Confirm delete` |
+| **Destinations** | Apprise URLs that receive deals matching this profile, one per line, with live service badges (Discord, Slack, Telegram, Email, other). Saved URLs are shown masked (`discord://••••abcd`); leave a masked line as-is to keep it, or replace it in full to change it |
 | **Categories** | Category chips or comma-separated custom terms |
-| **Keyword Filter** | Only notify for deals whose title, description, or store matches a keyword |
-| **Minimum Votes** | OzBargain vote threshold (gaming sources always pass) |
-| **Schedule** | `Realtime` (fire immediately) / `Digest` (batch at digest time) / `Quiet` (hold deals during quiet hours), plus timezone, daily digest time, and zero or more quiet-hour windows |
+| **Keywords** | Keyword chips or comma-separated terms — matches deal title, description, or store |
+| **Minimum votes** | OzBargain vote threshold (gaming sources always pass) |
+| **Schedule** | `Realtime` (fire immediately) / `Digest` (batch at `Digest time` in the chosen timezone) / `Quiet` (hold deals during configured quiet-hour windows in the chosen timezone). The editor shows only the fields for the selected mode while preserving any existing quiet windows on save |
 
 **Global settings** (apply across all profiles):
 
@@ -156,12 +156,12 @@ Quiet windows apply in every mode:
 
 ### Recent Deals tab
 
-The **Recent Deals** tab shows all deals first fetched in the last 24 hours (regardless of when they were originally published), including those that were filtered out. Each deal card displays:
+The **Recent Deals** tab shows all deals first fetched in the last 24 hours (regardless of when they were originally published), including those that were filtered out, with a manual **Refresh** button and a 24h count badge in navigation. Each deal card displays:
 
 - **Title** (linked to the deal page)
-- **Source** with colour-coded dot (orange for OzBargain, red for GamerPower, purple for EpicBundle)
-- **Price, store, votes, and category**
-- **Profile chips** — orange chips listing every profile that matched this deal (e.g. `[default] [gaming]`)
+- **Source** with colour-coded left bar (orange for OzBargain, red for GamerPower, purple for EpicBundle)
+- **Price, store, votes, and category** (separated by `·`, with duplicate source/category/store labels suppressed)
+- **Profile badges** — orange badges showing the display name of every profile that matched this deal (falling back to profile ID if removed)
 - **Filter status** — green "Notified" badge, amber "Queued for digest" badge, or grey "Skipped" badge with the reason (e.g. "below min votes: 3 < 5", "category mismatch", "already seen", "cross-source duplicate"). Notified and queued badges are kept across later polls instead of reverting to "already seen", and a successful retry clears an earlier "notification failed" status
 - **Relative timestamp** — based on when Dealmaster first fetched the deal (e.g. "12 min ago", "2 hours ago")
 
@@ -618,13 +618,13 @@ dealmaster/
 │   ├── history.test.js     # Notification history: ordering, 50-item cap, failure handling
 │   └── logger.test.js      # Log level thresholds and formatting
 ├── public/
-│   └── index.html          # Web settings UI
+│   └── index.html          # Self-contained web settings UI (HTML/CSS/JS)
 ├── .github/workflows/
 │   ├── test.yml            # Runs npm test on Node 18 + 22 for every push to main and every PR
 │   ├── bump-version.yml    # Manual: bump version and open a release PR
 │   ├── release.yml         # Tags + GitHub Release when package.json version bumps on main
 │   └── publish.yml         # Builds and pushes the container image to GHCR
-├── preview.html            # Static mock-up of the settings UI
+├── preview.html            # Earlier static mock-up of the settings UI
 ├── Dockerfile              # node:22-alpine image with Python3 + apprise; runs as the `node` user
 ├── docker-entrypoint.sh    # Fixes /data ownership, then drops root privileges
 ├── docker-compose.yml      # Compose definition with HTTP healthcheck and web port
