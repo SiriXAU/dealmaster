@@ -53,7 +53,7 @@ jobs:
       - name: Create release branch and push
         run: |
           git checkout -b ${{ steps.bump.outputs.branch }}
-          git add package.json
+          git add package.json package-lock.json
           git commit -m "chore: bump version to v${{ steps.bump.outputs.new }}"
           git push origin ${{ steps.bump.outputs.branch }}
 
@@ -69,23 +69,31 @@ jobs:
       - name: Open pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLD_VER: ${{ steps.bump.outputs.old }}
+          NEW_VER: ${{ steps.bump.outputs.new }}
+          BUMP_TYPE: ${{ inputs.bump }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
+          NOTES: ${{ inputs.notes }}
         run: |
-          NOTES="${{ inputs.notes }}"
-          BODY="## Release v${{ steps.bump.outputs.new }}
+          BODY=$(cat <<EOF
+          ## Release v${NEW_VER}
 
-          Bumps version from \`v${{ steps.bump.outputs.old }}\` → \`v${{ steps.bump.outputs.new }}\` (${{ inputs.bump }} bump).
+          Bumps version from \`v${OLD_VER}\` → \`v${NEW_VER}\` (${BUMP_TYPE} bump).
 
           **Merging this PR will automatically:**
-          1. Create git tag \`v${{ steps.bump.outputs.new }}\`
+          1. Create git tag \`v${NEW_VER}\`
           2. Publish a GitHub Release with generated changelog
-          3. Build and push Docker image \`ghcr.io/\${{ github.repository }}:${{ steps.bump.outputs.new }}\`
-
-          ${NOTES:+### Notes
-          $NOTES}"
+          3. Build and push Docker image \`ghcr.io/${REPO,,}:${NEW_VER}\`
+          EOF
+          )
+          if [ -n "$NOTES" ]; then
+            BODY="${BODY}"$'\n\n'"### Notes"$'\n'"${NOTES}"
+          fi
 
           gh pr create \
-            --title "Release v${{ steps.bump.outputs.new }}" \
+            --title "Release v${NEW_VER}" \
             --body "$BODY" \
             --base main \
-            --head ${{ steps.bump.outputs.branch }} \
+            --head "$BRANCH" \
             --label release

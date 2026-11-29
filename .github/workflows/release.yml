@@ -3,7 +3,7 @@ name: Create tag and GitHub Release
 # Triggers only when package.json is updated on main — which only happens
 # when a release bump PR (from bump-version.yml) is merged.
 # Covers all three GitHub merge strategies:
-#   - squash/rebase: head_commit message = "chore: bump version to vX.Y.Z"
+#   - squash/rebase: head_commit message = "chore: bump version to vX.Y.Z" or "Release vX.Y.Z (#N)"
 #   - merge commit:  head_commit message = "Merge pull request #N from .../release/vX.Y.Z"
 on:
   push:
@@ -14,6 +14,7 @@ jobs:
   release:
     if: |
       startsWith(github.event.head_commit.message, 'chore: bump version to v') ||
+      startsWith(github.event.head_commit.message, 'Release v') ||
       contains(github.event.head_commit.message, '/release/v')
     runs-on: ubuntu-latest
     permissions:

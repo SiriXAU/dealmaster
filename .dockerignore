@@ -2,5 +2,8 @@ node_modules
 data
 .git
 .github
+.env
+.env.*
 test
+preview.html
 *.md
