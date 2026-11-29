@@ -194,8 +194,9 @@ export function buildEmbed(deal) {
       if (expiryLabel) fields.push({ name: 'Expires', value: expiryLabel, inline: false });
     }
   } else {
-    const posted = deal.pubDate
-      ? new Date(deal.pubDate).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
+    const pub = parseDate(deal.pubDate);
+    const posted = pub
+      ? pub.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
       : '—';
     fields = [
       inline('Price',    deal.price    || 'Free'),
@@ -217,7 +218,7 @@ export function buildEmbed(deal) {
       text:     brand.footerText,
       icon_url: brand.iconUrl,
     },
-    timestamp: deal.pubDate ? new Date(deal.pubDate).toISOString() : new Date().toISOString(),
+    timestamp: (parseDate(deal.pubDate) ?? new Date()).toISOString(),
   };
 
   embed.thumbnail = { url: deal.imageUrl?.startsWith('http') ? deal.imageUrl : brand.iconUrl };
@@ -257,6 +258,13 @@ export function buildDigestEmbed(deals, profileName) {
 
 function sourceLabel(source) {
   return SOURCE_BRANDS[source]?.footerText ?? source ?? 'Unknown';
+}
+
+/** Returns a valid Date for `value`, or null when it is missing or unparseable. */
+function parseDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? null : d;
 }
 
 function formatExpiry(expiry) {

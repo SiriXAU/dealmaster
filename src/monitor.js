@@ -86,7 +86,9 @@ export function startPollLoop(config) {
   const tick = async () => {
     if (generation !== _pollGeneration) return;
     try {
-      await withLock(() => runOnceUnlocked(config));
+      // Re-check once the lock is ours: settings may have been saved while this
+      // tick waited, and a stale config must not run (or re-arm digest timers).
+      await withLock(() => (generation === _pollGeneration ? runOnceUnlocked(config) : undefined));
     } catch (err) {
       log.error(`Unexpected error during poll: ${err.message}`);
     }
@@ -243,6 +245,47 @@ function failedTargets(attempted, result) {
 }
 
 /**
+ * Maps a deal `source` to its config.gamingSources toggle. OzBargain has no
+ * toggle (it is always fetched).
+ */
+const SOURCE_TOGGLES = {
+  gamerpower:         'gamerpower',
+  'gamerpower-games': 'gamerpowerGames',
+  'gamerpower-loot':  'gamerpowerLoot',
+  epicbundle:         'epicbundle',
+};
+
+/**
+ * Forgets that a source was seeded once the config switches it off, so that
+ * turning it back on later seeds its feed silently again instead of sending
+ * every live item whose seen-entry has since been trimmed.
+ */
+function unseedDisabledSources(config) {
+  const gs = config?.gamingSources ?? {};
+  for (const source of [..._seededSources]) {
+    const key = SOURCE_TOGGLES[source];
+    if (key && gs[key] === false) _seededSources.delete(source);
+  }
+}
+
+let _warnedSeenCap = false;
+
+/**
+ * The seen store must hold at least every deal in the latest fetch; otherwise
+ * live deals are trimmed and look new on the next poll. Raises the configured
+ * cap when the feed is bigger than it.
+ */
+function seenCap(config, fetchedCount) {
+  const configured = config.maxSeenDeals;
+  if (fetchedCount <= configured) return configured;
+  if (!_warnedSeenCap) {
+    log.warn(`Feeds returned ${fetchedCount} deals, more than MAX_SEEN_DEALS (${configured}); keeping all of them so none are re-sent. Consider raising MAX_SEEN_DEALS.`);
+    _warnedSeenCap = true;
+  }
+  return fetchedCount;
+}
+
+/**
  * Runs a single poll cycle: fetch → per-profile filter/dispatch → persist.
  * Waits for any in-flight cycle or digest flush to finish first.
  * @returns {Promise<number>} total realtime notifications sent
@@ -253,6 +296,7 @@ export function runOnce(config) {
 
 async function runOnceUnlocked(config) {
   _activeConfig = config;
+  unseedDisabledSources(config);
   const raw = await deps.fetchAllDeals(config);
   const queue = await ensureQueue(config);
   const now = Date.now();
@@ -393,7 +437,7 @@ async function runOnceUnlocked(config) {
   for (const source of newSources) _seededSources.add(source);
 
   // Step 6: persist.
-  await saveSeenDeals(seenIds, hashes, fuzzies, config.dataDir, config.maxSeenDeals);
+  await saveSeenDeals(seenIds, hashes, fuzzies, config.dataDir, seenCap(config, raw.length));
   await saveQueue(config.dataDir, queue);
 
   if (fetched.length > 0) {
@@ -413,8 +457,10 @@ async function runOnceUnlocked(config) {
     touchHealth();
   }
 
-  // Re-arm digest timers in case schedules shifted across the poll boundary.
-  if (_pollTimer !== null) rescheduleDigestTimers(config);
+  // Re-arm digest timers in case schedules shifted across the poll boundary —
+  // unless settings were saved while this poll ran: startPollLoop has already
+  // armed them from the new config, and this (older) config must not replace it.
+  if (_pollTimer !== null && _activeConfig === config) rescheduleDigestTimers(config);
 
   return notified;
 }
@@ -427,6 +473,7 @@ async function runOnceUnlocked(config) {
  */
 export async function startMonitor(config) {
   _activeConfig = config;
+  const startGeneration = _pollGeneration;
   const profiles = Array.isArray(config.profiles) ? config.profiles : [];
   const now = Date.now();
   for (const p of profiles) _lastMode.set(p.id, currentMode(p, now));
@@ -453,7 +500,7 @@ export async function startMonitor(config) {
         fuzzies.set(fuzzyHash(deal), now);
         _seededSources.add(deal.source);
       }
-      await saveSeenDeals(seenIds, hashes, fuzzies, config.dataDir, config.maxSeenDeals);
+      await saveSeenDeals(seenIds, hashes, fuzzies, config.dataDir, seenCap(config, fetched.length));
 
       if (fetched.length === 0) {
         log.warn('Startup fetch returned no deals — sources will be seeded on their first successful poll.');
@@ -464,6 +511,13 @@ export async function startMonitor(config) {
   }
   touchHealth();
 
+  // Settings saved (or shutdown begun) during startup seeding already
+  // restarted or stopped the poll loop; starting it here would bring back the
+  // config this function was called with.
+  if (_pollGeneration !== startGeneration) {
+    log.info('Settings changed during startup — keeping the poll loop they started.');
+    return;
+  }
   log.info(`Ready. Watching for new deals every ${config.pollIntervalMs / 1000}s...`);
   startPollLoop(config);
 }
@@ -484,5 +538,16 @@ export function __resetState({ seededSources = [] } = {}) {
   _lastMode = new Map();
   _seededSources = new Set(seededSources);
   _retries = new Map();
+  _warnedSeenCap = false;
   lastSuccessfulPoll = 0;
+}
+
+/** Profile ids that currently have a digest/quiet-end flush timer armed. */
+export function __digestTimerIds() {
+  return [..._digestTimers.keys()];
+}
+
+/** Waits for any in-flight poll or digest flush holding the lock to finish. */
+export function __waitForIdle() {
+  return _lock;
 }
