@@ -3,7 +3,8 @@ import assert from 'node:assert';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
-import { runOnce, dedupeBatch, nextFlushTarget, MAX_SEND_ATTEMPTS, __setTestDeps, __resetState } from '../src/monitor.js';
+import { runOnce, dedupeBatch, nextFlushTarget, MAX_SEND_ATTEMPTS, __setTestDeps, __resetState,
+  startMonitor, startPollLoop, stopPollLoop, __digestTimerIds } from '../src/monitor.js';
 import { loadDealLog } from '../src/dealLog.js';
 
 function deal(overrides = {}) {
@@ -236,5 +237,150 @@ describe('health file', () => {
     process.env.HEALTH_FILE = path.join(dataDir, 'missing-dir', 'health');
     feed = [deal()];
     assert.strictEqual(await runOnce(config()), 1);
+  });
+});
+
+function gamingConfig(gamerpower) {
+  return {
+    ...config(),
+    gamingSources: { gamerpower, gamerpowerGames: false, gamerpowerLoot: false, epicbundle: false },
+  };
+}
+
+function giveaway(i) {
+  return deal({ id: `gamerpower:${i}`, title: `Free Game ${i}`, link: `https://example.com/g${i}`, price: 'Free', source: 'gamerpower', category: 'Gaming', votes: 0 });
+}
+
+/** A promise plus its resolver, for holding a fetch open mid-poll. */
+function gate() {
+  let open;
+  const promise = new Promise(r => { open = r; });
+  return { promise, open };
+}
+
+const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
+
+describe('re-enabling a gaming source', () => {
+  it('seeds its feed silently again instead of sending items already seen', async () => {
+    __resetState({ seededSources: ['ozbargain', 'gamerpower'] });
+    const giveaways = Array.from({ length: 5 }, (_, i) => giveaway(i));
+    feed = [deal(), ...giveaways];
+    await runOnce(gamingConfig(true));          // everything sent once
+    sent = [];
+
+    // Source switched off; OzBargain churn trims the giveaways from the store.
+    const cfgOff = { ...gamingConfig(false), maxSeenDeals: 10 };
+    feed = Array.from({ length: 10 }, (_, i) => deal({ id: `ozb-n${i}`, title: `New ${i}`, link: `https://example.com/n${i}`, price: `$${i}` }));
+    await runOnce(cfgOff);
+    sent = [];
+
+    feed = [...giveaways];
+    assert.strictEqual(await runOnce(gamingConfig(true)), 0);
+    assert.deepStrictEqual(sent, []);
+
+    // ...and a genuinely new giveaway after that is still sent.
+    feed = [...giveaways, giveaway(99)];
+    await runOnce(gamingConfig(true));
+    assert.deepStrictEqual(sent, ['gamerpower:99']);
+  });
+});
+
+describe('deal log', () => {
+  it('keeps a deal marked as notified on later polls', async () => {
+    feed = [deal()];
+    await runOnce(config());
+    await runOnce(config());
+    const [entry] = await loadDealLog(dataDir);
+    assert.strictEqual(entry.wasNotified, true);
+    assert.strictEqual(entry.filterReason, null);
+    assert.deepStrictEqual(entry.profiles, ['a']);
+  });
+
+  it('clears "notification failed" once a retry succeeds', async () => {
+    feed = [deal()];
+    sendOk = () => false;
+    await runOnce(config());
+    sendOk = () => true;
+    await runOnce(config());
+    const [entry] = await loadDealLog(dataDir);
+    assert.strictEqual(entry.wasNotified, true);
+    assert.strictEqual(entry.filterReason, null);
+  });
+
+  it('logs deals whose publish date is more than 24h old, timed by when they were fetched', async () => {
+    const pubDate = new Date(Date.now() - 30 * 3600_000).toUTCString();
+    feed = [deal({ pubDate })];
+    const before = Date.now();
+    assert.strictEqual(await runOnce(config()), 1);
+    const [entry] = await loadDealLog(dataDir);
+    assert.ok(entry, 'deal missing from log');
+    assert.ok(Date.parse(entry.fetchedAt) >= before - 1000);
+  });
+});
+
+describe('seen store smaller than the feed', () => {
+  it('does not re-send live deals when MAX_SEEN_DEALS is below the feed size', async () => {
+    const cfg = { ...config(), maxSeenDeals: 10 };
+    feed = Array.from({ length: 30 }, (_, i) => deal({ id: `ozb-${i}`, title: `Deal ${i}`, link: `https://example.com/${i}`, price: `$${i}` }));
+    assert.strictEqual(await runOnce(cfg), 30);
+    assert.strictEqual(await runOnce(cfg), 0);
+    assert.strictEqual(await runOnce(cfg), 0);
+  });
+});
+
+describe('settings saved mid-poll', () => {
+  function digestConfig(id) {
+    const cfg = config();
+    cfg.profiles = [{ ...cfg.profiles[0], id, schedule: { timezone: 'UTC', mode: 'digest', quietHours: [], digestAt: '08:00' } }];
+    return cfg;
+  }
+
+  it('does not let the in-flight poll re-arm digest timers from the old config', async () => {
+    const oldCfg = digestConfig('old');
+    const newCfg = digestConfig('new');
+    startPollLoop(oldCfg);
+    const g = gate();
+    __setTestDeps({ fetchAllDeals: async () => { await g.promise; return [deal()]; }, sendDealNotification: async () => ({ ok: true }), sendDigest: async () => ({ ok: true }), sleep: async () => {} });
+    const poll = runOnce(oldCfg);
+    await tick();
+    startPollLoop(newCfg);                      // settings saved while the poll runs
+    g.open();
+    await poll;
+    assert.deepStrictEqual(__digestTimerIds(), ['new']);
+    stopPollLoop();
+  });
+
+  it('skips a queued tick whose config was replaced while it waited', async () => {
+    const oldCfg = { ...config(), pollIntervalMs: 1 };
+    const newCfg = { ...config(), pollIntervalMs: 60_000 };
+    const seen = [];
+    const g = gate();
+    __setTestDeps({ fetchAllDeals: async (c) => { seen.push(c); if (seen.length === 1) await g.promise; return []; }, sendDealNotification: async () => ({ ok: true }), sendDigest: async () => ({ ok: true }), sleep: async () => {} });
+    const holding = runOnce(newCfg);           // holds the lock
+    await tick();
+    startPollLoop(oldCfg);                     // its first tick queues behind the lock
+    await tick();
+    startPollLoop(newCfg);
+    g.open();
+    await holding;
+    await tick();
+    assert.ok(!seen.includes(oldCfg), 'stale config was polled');
+    stopPollLoop();
+  });
+
+  it('keeps settings saved during startup seeding', async () => {
+    const startCfg = { ...config(), pollIntervalMs: 60_000, startupNotification: false };
+    const savedCfg = { ...config(), pollIntervalMs: 5, startupNotification: false };
+    const seen = [];
+    const g = gate();
+    __setTestDeps({ fetchAllDeals: async (c) => { seen.push(c); if (seen.length === 1) await g.promise; return []; }, sendDealNotification: async () => ({ ok: true }), sendDigest: async () => ({ ok: true }), sleep: async () => {} });
+    const starting = startMonitor(startCfg);
+    await tick();
+    startPollLoop(savedCfg);                   // saved from the web UI mid-startup
+    g.open();
+    await starting;
+    await tick(50);
+    stopPollLoop();
+    assert.ok(seen.slice(1).includes(savedCfg), 'poll loop lost the saved settings');
   });
 });

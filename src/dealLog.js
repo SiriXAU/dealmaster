@@ -72,7 +72,9 @@ export async function logDeals(dataDir, allDeals, filteredDeals, seenIds, hashes
 
   const entries = allDeals.map(deal => {
     let filterReason = null;
-    const matched = profileMatches.get(deal.id) ?? [];
+    let matched = profileMatches.get(deal.id) ?? [];
+    const prev = existingMap.get(deal.id);
+    let carried = null; // status from an earlier cycle, for deals seen before this one
 
     if (!filteredSet.has(deal.id)) {
       if (allCategories.length > 0 && !matchesCategories(deal, allCategories)) {
@@ -85,7 +87,14 @@ export async function logDeals(dataDir, allDeals, filteredDeals, seenIds, hashes
         filterReason = 'filtered';
       }
     } else if (seenIds.has(deal.id)) {
+      // Seen in an earlier cycle: keep what happened then (notified, queued,
+      // which profiles) rather than overwriting it with "already seen".
       filterReason = 'already seen';
+      if (prev) {
+        carried = prev;
+        filterReason = prev.filterReason ?? null;
+        if (matched.length === 0) matched = prev.profiles ?? [];
+      }
     } else {
       const ch = contentHash(deal);
       const fh = fuzzyHash(deal);
@@ -98,14 +107,19 @@ export async function logDeals(dataDir, allDeals, filteredDeals, seenIds, hashes
       }
     }
 
-    const wasNotified = notifiedIds.has(deal.id);
-    const wasQueued   = queuedIds.has(deal.id);
+    const wasNotified = notifiedIds.has(deal.id) || Boolean(carried?.wasNotified);
+    const wasQueued   = queuedIds.has(deal.id)   || Boolean(carried?.wasQueued);
+
+    // A retry that succeeded this cycle clears an earlier "notification failed".
+    if (carried && (wasNotified || wasQueued)) filterReason = null;
 
     if (!filterReason && !wasNotified && !wasQueued && !seenIds.has(deal.id)) {
       filterReason = 'notification failed';
     }
 
-    const fetchedAt = existingMap.get(deal.id)?.fetchedAt ?? deal.pubDate ?? new Date().toISOString();
+    // When dealmaster first saw the deal — not its publish date, which can be
+    // days old (GamerPower giveaways) and would be pruned as soon as it's saved.
+    const fetchedAt = prev?.fetchedAt ?? new Date(now).toISOString();
 
     return {
       id:          deal.id,

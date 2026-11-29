@@ -89,6 +89,19 @@ describe('buildEmbed', () => {
   });
 });
 
+describe('buildEmbed with an unparseable pubDate', () => {
+  it('does not throw, and falls back to now / "—"', () => {
+    const before = Date.now();
+    for (const source of ['ozbargain', 'gamerpower']) {
+      const embed = buildEmbed({ id: '1', title: 'T', link: '', description: '', votes: 0, source, pubDate: 'not a date' });
+      assert.ok(Date.parse(embed.timestamp) >= before - 1000);
+      if (source === 'gamerpower') {
+        assert.strictEqual(embed.fields.find(f => f.name === 'Posted').value, '—');
+      }
+    }
+  });
+});
+
 describe('per-destination results', () => {
   it('reports one result per configured URL, keyed by the original URL', async () => {
     const { sendDealNotification } = await import('../src/notifier.js');
